@@ -831,7 +831,7 @@ function AdminSettings() {
             onChange={(e) => set("referral_percent", Number(e.target.value))}
           />
           <p className="mt-1 text-xs text-muted-foreground">
-            Paid to referrer on every profit payout from their invitees.
+            Paid to the referrer as a percentage of every deposit their invitees make.
           </p>
         </div>
       </section>

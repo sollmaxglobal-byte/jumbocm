@@ -314,7 +314,7 @@ export const FR_PHRASE_TABLE: Record<string, string> = {
   "They join": "Ils s'inscrivent",
   "Your friend creates an account with your link.": "Votre ami crée un compte avec votre lien.",
   "You earn": "Vous gagnez",
-  "Get commission every time they invest.": "Recevez une commission à chaque fois qu'ils investissent.",
+  "Get commission every time they deposit.": "Recevez une commission à chaque fois qu'ils déposent.",
   "My referrals": "Mes filleuls",
   "Everyone who joined with your link.": "Tous ceux qui ont rejoint avec votre lien.",
   Invite: "Inviter",
