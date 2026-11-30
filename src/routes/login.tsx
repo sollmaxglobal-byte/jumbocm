@@ -41,12 +41,17 @@ function LoginPage() {
     e.preventDefault();
     setBusy(true);
     const fd = new FormData(e.currentTarget);
+    let timeoutId: number | undefined;
     try {
       const v = loginSchema.parse({ email: fd.get("email"), password: fd.get("password") });
-      const { error } = await supabase.auth.signInWithPassword({
-        email: v.email,
-        password: v.password,
+      // A stalled network must never leave the button spinning forever.
+      const timeout = new Promise<never>((_, reject) => {
+        timeoutId = window.setTimeout(() => reject(new Error("__signin_timeout__")), 20000);
       });
+      const { error } = await Promise.race([
+        supabase.auth.signInWithPassword({ email: v.email, password: v.password }),
+        timeout,
+      ]);
       if (error) throw error;
       toast.success(t("auth.welcomeToast"));
     } catch (err) {
@@ -55,17 +60,21 @@ function LoginPage() {
           ? (err.issues[0]?.message ?? t("Enter a valid email and password."))
           : ((err as { message?: string }).message ?? t("Unable to sign in. Please try again."));
       const normalized = msg.toLowerCase();
-      const friendly = normalized.includes("invalid login credentials")
-        ? t("Email or password is incorrect. Check both fields and try again.")
-        : normalized.includes("email not confirmed")
-          ? t("Please confirm your email address before signing in.")
-          : normalized.includes("rate limit")
-            ? t("Too many attempts. Please wait a moment and try again.")
-            : normalized.includes("missing supabase")
-              ? t("Sign-in is temporarily unavailable. Please try again shortly.")
-              : msg;
+      const friendly =
+        msg === "__signin_timeout__"
+          ? t("Sign-in is taking too long. Check your connection and try again.")
+          : normalized.includes("invalid login credentials")
+            ? t("Email or password is incorrect. Check both fields and try again.")
+            : normalized.includes("email not confirmed")
+              ? t("Please confirm your email address before signing in.")
+              : normalized.includes("rate limit")
+                ? t("Too many attempts. Please wait a moment and try again.")
+                : normalized.includes("missing supabase")
+                  ? t("Sign-in is temporarily unavailable. Please try again shortly.")
+                  : msg;
       toast.error(friendly);
     } finally {
+      window.clearTimeout(timeoutId);
       setBusy(false);
     }
   }

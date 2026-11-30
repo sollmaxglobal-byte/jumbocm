@@ -459,6 +459,7 @@ html.app-standalone [contenteditable="true"] {
 
 /* Auth — full-screen investment platform layout (login, register, recovery) */
 .auth-root {
+  height: 100vh; /* fallback for browsers without dvh */
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
@@ -481,6 +482,10 @@ html.app-standalone [contenteditable="true"] {
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(5, 10, 11, 0.55);
   backdrop-filter: blur(10px);
+}
+html.app-standalone .auth-top {
+  height: calc(clamp(58px, 8vh, 76px) + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
 }
 .auth-brandmark {
   display: inline-flex;
@@ -998,10 +1003,17 @@ html.app-standalone [contenteditable="true"] {
   .auth-pane {
     align-items: flex-start;
     padding: clamp(14px, 3vh, 26px) 18px;
+    padding-bottom: calc(clamp(14px, 3vh, 26px) + env(safe-area-inset-bottom));
   }
+  /* Auto margins centre the form on a tall phone and let the pane scroll without
+     clipping fields when the on-screen keyboard shrinks the viewport. */
   .auth-pane-inner {
     max-width: 440px;
-    margin: 0 auto;
+    margin: auto;
+  }
+  /* 16px keeps iOS from zooming the page when a field gets focus. */
+  .auth-input input {
+    font-size: 16px;
   }
   .auth-refchip-label {
     display: none;

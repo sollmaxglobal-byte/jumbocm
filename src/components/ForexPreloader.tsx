@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { useI18n } from "@/hooks/useI18n";
 
 /**
@@ -11,6 +12,7 @@ import { useI18n } from "@/hooks/useI18n";
  */
 export function ForexPreloader() {
   const { t } = useI18n();
+  const path = useRouterState({ select: (s) => s.location.pathname });
   const [mounted, setMounted] = useState(false);
   const [hidden, setHidden] = useState(false);
 
@@ -20,6 +22,8 @@ export function ForexPreloader() {
     return () => window.clearTimeout(t);
   }, []);
 
+  // Auth screens must paint immediately: a splash over the sign-in form reads as a hang.
+  if (/^\/(login|register|forgot-password|reset-password|auth)\b/.test(path)) return null;
   if (!mounted || hidden) return null;
 
   // 12 candlesticks with deterministic heights
