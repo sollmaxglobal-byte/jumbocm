@@ -30,15 +30,16 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 function createSupabaseClient() {
   // Use import.meta.env for client-side (Vite build-time replacement)
   // Fall back to process.env for SSR (server-side rendering)
-  // The platform-managed Supabase project (VITE_PUBLIC_*) takes priority; the
-  // committed VITE_SUPABASE_* values are only a fallback for older setups.
+  // The project configured in this repository (VITE_SUPABASE_*, committed in .env)
+  // is authoritative, so a deployment always talks to the database the code ships
+  // with. The platform-managed VITE_PUBLIC_* values are only a fallback.
   const SUPABASE_URL =
-    import.meta.env['VITE_PUBLIC_SUPABASE_URL'] ||
     import.meta.env['VITE_SUPABASE_URL'] ||
+    import.meta.env['VITE_PUBLIC_SUPABASE_URL'] ||
     process.env['SUPABASE_URL'];
   const SUPABASE_PUBLISHABLE_KEY =
-    import.meta.env['VITE_PUBLIC_SUPABASE_PUBLISHABLE_KEY'] ||
     import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] ||
+    import.meta.env['VITE_PUBLIC_SUPABASE_PUBLISHABLE_KEY'] ||
     process.env['SUPABASE_PUBLISHABLE_KEY'];
 
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
