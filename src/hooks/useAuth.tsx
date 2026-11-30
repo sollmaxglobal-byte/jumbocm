@@ -60,23 +60,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
 
-    supabase.auth.getSession().then(async ({ data: { session: s } }) => {
-      setSession(s);
-      setUser(s?.user ?? null);
+    // Never let a stalled session lookup leave the app stuck on a loading screen.
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
       setLoading(false);
-      if (s?.user) {
-        if (await checkSuspended(s.user.id)) return;
-        const { data } = await supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", s.user.id)
-          .eq("role", "admin")
-          .maybeSingle();
-        setIsAdmin(!!data);
-      }
-    });
+    };
+    const bootTimer = window.setTimeout(finish, 8000);
 
-    return () => sub.subscription.unsubscribe();
+    supabase.auth
+      .getSession()
+      .then(async ({ data: { session: s } }) => {
+        setSession(s);
+        setUser(s?.user ?? null);
+        finish();
+        if (s?.user) {
+          if (await checkSuspended(s.user.id)) return;
+          const { data } = await supabase
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", s.user.id)
+            .eq("role", "admin")
+            .maybeSingle();
+          setIsAdmin(!!data);
+        }
+      })
+      .catch(finish)
+      .finally(() => window.clearTimeout(bootTimer));
+
+    return () => {
+      window.clearTimeout(bootTimer);
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   return (

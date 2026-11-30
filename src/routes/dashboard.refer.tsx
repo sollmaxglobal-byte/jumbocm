@@ -30,12 +30,12 @@ export const Route = createFileRoute("/dashboard/refer")({
       {
         name: "description",
         content:
-          "Share your JumboCM referral link and earn commission on every friend who invests.",
+          "Share your JumboCM referral link and earn commission on every deposit your friends make.",
       },
       { property: "og:title", content: "Refer & Earn — JumboCM" },
       {
         property: "og:description",
-        content: "Invite friends to JumboCM and earn commission on their investments.",
+        content: "Invite friends to JumboCM and earn commission on their deposits.",
       },
       { property: "og:type", content: "website" },
       { property: "twitter:card", content: "summary" },
@@ -56,7 +56,7 @@ const STEPS = [
     text: "Send your personal link to friends and family.",
   },
   { icon: UserPlus, title: "They join", text: "Your friend creates an account with your link." },
-  { icon: Wallet, title: "You earn", text: "Get commission every time they invest." },
+  { icon: Wallet, title: "You earn", text: "Get commission every time they deposit." },
 ];
 
 function ReferAndEarnPage() {

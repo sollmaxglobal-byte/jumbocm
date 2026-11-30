@@ -38,5 +38,31 @@ export const registerAccount = createServerFn({ method: "POST" })
       throw new Error(message || "Could not create your account. Please try again.");
     }
 
-    return { userId: created.user?.id ?? null };
+    const userId = created.user?.id ?? null;
+
+    // The signup trigger normally records the referrer. If it did not (older
+    // trigger, transient failure), record it here so the referral commission
+    // always reaches the referrer automatically.
+    if (userId && data.referral_code) {
+      const { data: profile } = await supabaseAdmin
+        .from("profiles")
+        .select("referred_by")
+        .eq("id", userId)
+        .maybeSingle();
+      if (profile && !profile.referred_by) {
+        const { data: referrer } = await supabaseAdmin
+          .from("profiles")
+          .select("id")
+          .eq("referral_code", data.referral_code.trim().toUpperCase())
+          .maybeSingle();
+        if (referrer && referrer.id !== userId) {
+          await supabaseAdmin
+            .from("profiles")
+            .update({ referred_by: referrer.id })
+            .eq("id", userId);
+        }
+      }
+    }
+
+    return { userId };
   });
