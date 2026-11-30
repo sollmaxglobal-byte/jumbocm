@@ -9,6 +9,7 @@ import { useI18n } from "@/hooks/useI18n";
 import { sendEmail } from "@/lib/email-client";
 import { registerAccount } from "@/lib/register.functions";
 import { AuthTerminalShell, TerminalField } from "@/components/AuthTerminal";
+import { SignupWelcome } from "@/components/SignupWelcome";
 
 export const Route = createFileRoute("/register")({
   head: () => ({
@@ -46,10 +47,11 @@ function RegisterPage() {
   const [refName, setRefName] = useState<string | null>(null);
   const [pw, setPw] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [welcome, setWelcome] = useState<{ name: string } | null>(null);
 
   useEffect(() => {
-    if (!loading && user) nav({ to: "/dashboard" });
-  }, [user, loading, nav]);
+    if (!loading && user && !welcome) nav({ to: "/dashboard" });
+  }, [user, loading, welcome, nav]);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,8 +100,7 @@ function RegisterPage() {
       });
       if (signInError) throw signInError;
       sendEmail({ to: v.email, template_key: "welcome", variables: { name: v.full_name } });
-      toast.success(t("auth.created"));
-      nav({ to: "/dashboard" });
+      setWelcome({ name: v.full_name });
     } catch (err) {
       const msg = err instanceof z.ZodError ? err.issues[0].message : (err as Error).message;
       toast.error(msg);
@@ -111,81 +112,87 @@ function RegisterPage() {
   const mismatch = confirm.length > 0 && pw !== confirm ? t("Passwords do not match") : null;
 
   return (
-    <AuthTerminalShell referralName={refName}>
-      <span className="auth-eyebrow">{t("Open your account")}</span>
-      <h1 className="auth-title">{t("auth.registerTitle")}</h1>
-      <p className="auth-sub">{t("auth.signUpSub")}</p>
+    <>
+      <AuthTerminalShell referralName={refName}>
+        <span className="auth-eyebrow">{t("Open your account")}</span>
+        <h1 className="auth-title">{t("auth.registerTitle")}</h1>
+        <p className="auth-sub">{t("auth.signUpSub")}</p>
 
-      <form onSubmit={onSubmit} className="auth-form">
-        <TerminalField
-          id="full_name"
-          name="full_name"
-          label={t("auth.fullName")}
-          required
-          maxLength={80}
-          autoComplete="name"
-          placeholder={t("Jane Doe")}
-        />
-        <TerminalField
-          id="phone"
-          name="phone"
-          type="tel"
-          label={t("auth.phone")}
-          required
-          autoComplete="tel"
-          placeholder="+237 6XX XXX XXX"
-        />
-        <TerminalField
-          id="email"
-          name="email"
-          type="email"
-          label={t("auth.email")}
-          required
-          autoComplete="email"
-          placeholder="you@example.com"
-        />
-        <div className="auth-two">
+        <form onSubmit={onSubmit} className="auth-form">
           <TerminalField
-            id="password"
-            name="password"
-            type="password"
-            label={t("auth.password")}
+            id="full_name"
+            name="full_name"
+            label={t("auth.fullName")}
             required
-            minLength={6}
-            autoComplete="new-password"
-            placeholder={t("Password")}
-            value={pw}
-            onChange={(e) => setPw(e.target.value)}
+            maxLength={80}
+            autoComplete="name"
+            placeholder={t("Jane Doe")}
           />
           <TerminalField
-            id="confirm_password"
-            name="confirm_password"
-            type="password"
-            label={t("Confirm")}
+            id="phone"
+            name="phone"
+            type="tel"
+            label={t("auth.phone")}
             required
-            autoComplete="new-password"
-            placeholder={t("Repeat")}
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            error={mismatch}
+            autoComplete="tel"
+            placeholder="+237 6XX XXX XXX"
           />
+          <TerminalField
+            id="email"
+            name="email"
+            type="email"
+            label={t("auth.email")}
+            required
+            autoComplete="email"
+            placeholder="you@example.com"
+          />
+          <div className="auth-two">
+            <TerminalField
+              id="password"
+              name="password"
+              type="password"
+              label={t("auth.password")}
+              required
+              minLength={6}
+              autoComplete="new-password"
+              placeholder={t("Password")}
+              value={pw}
+              onChange={(e) => setPw(e.target.value)}
+            />
+            <TerminalField
+              id="confirm_password"
+              name="confirm_password"
+              type="password"
+              label={t("Confirm")}
+              required
+              autoComplete="new-password"
+              placeholder={t("Repeat")}
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              error={mismatch}
+            />
+          </div>
+          <p className="auth-note">
+            {t("By continuing you agree to the JumboCM terms and privacy policy.")}
+          </p>
+          <button type="submit" disabled={busy || !!mismatch} className="auth-submit">
+            <span>{busy ? t("common.pleaseWait") : t("auth.signUp")}</span>
+            {busy ? (
+              <Loader2 className="h-[18px] w-[18px] animate-spin" />
+            ) : (
+              <ArrowRight className="h-[18px] w-[18px]" strokeWidth={3} />
+            )}
+          </button>
+        </form>
+
+        <div className="auth-alt">
+          {t("auth.haveAccount")} <Link to="/login">{t("auth.loginLink")}</Link>
         </div>
-        <p className="auth-note">
-          {t("By continuing you agree to the JumboCM terms and privacy policy.")}
-        </p>
-        <button type="submit" disabled={busy || !!mismatch} className="auth-submit">
-          <span>{busy ? t("common.pleaseWait") : t("auth.signUp")}</span>
-          {busy ? (
-            <Loader2 className="h-[18px] w-[18px] animate-spin" />
-          ) : (
-            <ArrowRight className="h-[18px] w-[18px]" strokeWidth={3} />
-          )}
-        </button>
-      </form>
+      </AuthTerminalShell>
 
-      <div className="auth-alt">
-        {t("auth.haveAccount")} <Link to="/login">{t("auth.loginLink")}</Link>
-      </div>
-    </AuthTerminalShell>
+      {welcome && (
+        <SignupWelcome name={welcome.name} seconds={5} onDone={() => nav({ to: "/dashboard" })} />
+      )}
+    </>
   );
 }
