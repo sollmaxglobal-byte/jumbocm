@@ -96,15 +96,15 @@ function ResetPasswordPage() {
   }
 
   return (
-    <div className="grid min-h-screen place-items-center bg-background p-6">
+    <div className="grid min-h-screen place-items-center bg-app-cream p-6 text-app-ink">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center">
           <img src="/jumbocm-logo.png" alt="JumboCM" className="h-10 w-auto object-contain" />
         </div>
-        <h1 className="font-display text-3xl text-primary">{t("Set a new password")}</h1>
+        <h1 className="font-display text-3xl text-app-ink">{t("Set a new password")}</h1>
 
         {linkState === "checking" && (
-          <p className="mt-4 text-sm text-muted-foreground" role="status">
+          <p className="mt-4 text-sm text-app-ink-soft" role="status">
             {t("Verifying your reset link…")}
           </p>
         )}
@@ -112,7 +112,7 @@ function ResetPasswordPage() {
         {linkState === "invalid" && (
           <div className="mt-6 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm">
             <p>{t("This reset link is invalid or has expired.")}</p>
-            <Link to="/forgot-password" className="mt-2 inline-block font-semibold text-primary">
+            <Link to="/forgot-password" className="mt-2 inline-block font-semibold text-[#c2622f]">
               {t("Request a new link")}
             </Link>
           </div>
@@ -120,7 +120,7 @@ function ResetPasswordPage() {
 
         {linkState === "ready" && (
           <>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-sm text-app-ink-soft">
               {t("Choose a strong password you haven't used before.")}
             </p>
             <form onSubmit={onSubmit} className="mt-6 space-y-4">
@@ -149,7 +149,7 @@ function ResetPasswordPage() {
               <Button
                 type="submit"
                 disabled={busy}
-                className="w-full bg-primary text-primary-foreground hover:opacity-90"
+                className="h-12 w-full rounded-2xl bg-[#c2622f] text-[#fff8ee] hover:bg-[#a94f22]"
               >
                 {busy ? t("Saving…") : t("Update password")}
               </Button>

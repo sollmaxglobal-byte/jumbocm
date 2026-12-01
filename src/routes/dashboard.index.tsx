@@ -88,7 +88,10 @@ type ActiveInvestment = {
   plans: { name: string; payout_frequency: string | null } | null;
 };
 
-const GREEN = "#00FF88";
+/* Warm, friendly app palette — leafy green, terracotta, amber on cream. */
+const GREEN = "#3e7a4f";
+const TERRACOTTA = "#c2622f";
+const AMBER = "#c98a2e";
 
 function DashboardHome() {
   const { user } = useAuth();
@@ -150,7 +153,7 @@ function DashboardHome() {
   const profitShare = share(profit);
   const donut =
     portfolioTotal > 0
-      ? `conic-gradient(${GREEN} 0% ${balanceShare}%, #3B82F6 ${balanceShare}% ${balanceShare + profitShare}%, #8B5CF6 ${balanceShare + profitShare}% 100%)`
+      ? `conic-gradient(${GREEN} 0% ${balanceShare}%, ${TERRACOTTA} ${balanceShare}% ${balanceShare + profitShare}%, ${AMBER} ${balanceShare + profitShare}% 100%)`
       : `conic-gradient(${GREEN} 0% 100%)`;
 
   const copyBalance = async () => {
@@ -160,7 +163,7 @@ function DashboardHome() {
 
   return (
     <motion.div
-      className="min-h-screen bg-[#0A0B0D] pb-28 text-white"
+      className="app-shell min-h-screen bg-app-cream pb-28 text-app-ink"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
@@ -168,8 +171,10 @@ function DashboardHome() {
         {/* Header */}
         <header className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-sm text-white/50">{t("Welcome back,")}</p>
-            <p className="truncate text-xl font-semibold text-white">
+            <p className="truncate text-[13px] font-medium text-app-ink-soft">
+              {t("Welcome back,")}
+            </p>
+            <p className="truncate text-[22px] font-bold tracking-tight text-app-ink">
               {firstName}
               {flag && <span className="ml-2">{flag}</span>}
             </p>
@@ -177,53 +182,53 @@ function DashboardHome() {
           <Link
             to="/dashboard/profile"
             aria-label={t("Profile")}
-            className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#00FF88] to-[#0E9F6E] text-sm font-bold text-[#04120B] ring-2 ring-[#00FF88]/30"
+            className="relative grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#d2743d] to-[#a94f22] text-base font-bold text-[#fff8ee] ring-2 ring-[#c2622f]/25 transition active:scale-95"
           >
             {firstName.charAt(0).toUpperCase()}
-            <span className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full bg-[#0A0B0D]">
-              <Star className="h-3 w-3 fill-[#00FF88] text-[#00FF88]" />
+            <span className="absolute -bottom-0.5 -right-0.5 grid h-4.5 w-4.5 place-items-center rounded-full bg-app-cream">
+              <Star className="h-3 w-3 fill-[#c2622f] text-[#c2622f]" />
             </span>
           </Link>
         </header>
 
         {/* Balance hero */}
-        <section className="relative overflow-hidden rounded-3xl border border-[#00FF88]/20 bg-gradient-to-br from-[#0F1A17] via-[#0C1211] to-[#0A0B0D] p-5 shadow-[0_0_44px_-18px_rgba(0,255,136,0.55)]">
+        <section className="relative overflow-hidden rounded-[28px] border border-[#2f6040]/30 bg-gradient-to-br from-[#3e7a4f] via-[#356945] to-[#26523a] p-5 shadow-[0_24px_48px_-26px_rgba(38,82,58,0.85)]">
           <span
-            className="pointer-events-none absolute -right-14 -top-16 h-44 w-44 rounded-full bg-[#00FF88]/10 blur-3xl"
+            className="pointer-events-none absolute -right-14 -top-16 h-44 w-44 rounded-full bg-[#f3e6c8]/15 blur-3xl"
             aria-hidden
           />
           <span
-            className="pointer-events-none absolute -bottom-20 left-8 h-40 w-40 rounded-full bg-[#0EA5E9]/10 blur-3xl"
+            className="pointer-events-none absolute -bottom-20 left-8 h-40 w-40 rounded-full bg-[#c2622f]/25 blur-3xl"
             aria-hidden
           />
           <div className="relative flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] font-medium text-white/50">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#fff9ef]/70">
                 {t("Total Available Balance")}
               </p>
-              <p className="mt-2 text-[clamp(24px,7vw,34px)] font-bold leading-none tracking-tight text-white tabular-nums">
+              <p className="mt-2 text-[clamp(26px,7.5vw,36px)] font-bold leading-none tracking-tight text-[#fffdf7] tabular-nums">
                 {formatUSD(balance)}
               </p>
-              <div className="mt-1.5 flex items-center gap-1.5">
-                <span className="text-xs font-medium text-white/45 tabular-nums">
+              <div className="mt-2 flex items-center gap-1.5">
+                <span className="text-xs font-medium text-[#fff9ef]/70 tabular-nums">
                   {formatXAF(balance)}
                 </span>
                 <button
                   type="button"
                   onClick={copyBalance}
                   aria-label={t("Copy balance")}
-                  className="grid h-6 w-6 place-items-center rounded-full text-white/40 transition hover:bg-white/5 hover:text-white"
+                  className="grid h-7 w-7 place-items-center rounded-full text-[#fff9ef]/60 transition hover:bg-white/10 hover:text-white"
                 >
                   <Copy className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <span className="mt-3.5 inline-flex rounded-full bg-[#00FF88]/10 px-2.5 py-1 text-[10px] font-semibold text-[#00FF88] ring-1 ring-inset ring-[#00FF88]/25">
+              <span className="mt-3.5 inline-flex rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold text-[#fffdf7] ring-1 ring-inset ring-white/25">
                 1 USD = {formatXAF(XAF_PER_USD)}
               </span>
             </div>
             <div className="relative w-[124px] shrink-0 pt-1 sm:w-[138px]">
               <GrowthChart />
-              <span className="absolute -bottom-1 right-0 inline-flex items-center gap-0.5 rounded-full bg-[#00FF88]/15 px-2 py-0.5 text-[10px] font-bold text-[#00FF88] ring-1 ring-inset ring-[#00FF88]/20">
+              <span className="absolute -bottom-1 right-0 inline-flex items-center gap-0.5 rounded-full bg-[#fff9ef]/20 px-2 py-0.5 text-[10px] font-bold text-[#fffdf7] ring-1 ring-inset ring-white/25">
                 <TrendingUp className="h-3 w-3" /> +{growth.toFixed(1)}%
               </span>
             </div>
@@ -236,16 +241,16 @@ function DashboardHome() {
             to="/dashboard/deposit"
             label={t("Deposit")}
             icon={ArrowDownLeft}
-            tone="green"
+            tone="leaf"
           />
           <QuickAction
             to="/dashboard/withdraw"
             label={t("Withdraw")}
             icon={ArrowUpRight}
-            tone="blue"
+            tone="terra"
           />
           <QuickAction to="/dashboard/refer" label={t("Refer & Earn")} icon={Gift} tone="amber" />
-          <QuickAction to="/contact" label={t("Support")} icon={Headphones} tone="purple" />
+          <QuickAction to="/contact" label={t("Support")} icon={Headphones} tone="ink" />
         </section>
 
         {/* Money summary */}
@@ -254,50 +259,50 @@ function DashboardHome() {
             to="/dashboard/invest"
             label={t("Total Profit")}
             value={profit}
-            tone="green"
+            tone="leaf"
             icon={TrendingUp}
           />
           <SummaryCard
             to="/dashboard/invest"
             label={t("Active Portfolio")}
             value={invested}
-            tone="violet"
+            tone="terra"
             icon={PieChart}
           />
         </section>
 
         {/* Withdrawal info */}
-        <section className="rounded-2xl bg-gradient-to-r from-[#00FF88]/45 via-[#3B82F6]/30 to-[#8B5CF6]/45 p-px">
-          <div className="grid grid-cols-2 gap-3 rounded-[15px] bg-[#0E0F11] px-4 py-3.5">
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#00FF88]/10 text-[#00FF88]">
-                <Wallet className="h-4 w-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[10px] text-white/45">{t("Total Withdrawn")}</p>
-                <p className="text-sm font-semibold text-white tabular-nums">
-                  {formatUSD(totalWithdrawn)}
-                </p>
-                <p className="text-[10px] text-white/40 tabular-nums">
-                  ≈ {formatXAF(totalWithdrawn)}
-                </p>
-              </div>
+        <section className="app-card grid grid-cols-2 gap-3 px-4 py-3.5">
+          <div className="flex items-start gap-2.5">
+            <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#3e7a4f]/12 text-[#3e7a4f]">
+              <Wallet className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-medium text-app-ink-soft">{t("Total Withdrawn")}</p>
+              <p className="text-sm font-bold text-app-ink tabular-nums">
+                {formatUSD(totalWithdrawn)}
+              </p>
+              <p className="text-[10px] text-app-ink-soft tabular-nums">
+                ≈ {formatXAF(totalWithdrawn)}
+              </p>
             </div>
-            <div className="min-w-0 border-l border-white/10 pl-3">
-              <p className="text-[10px] text-white/45">{t("Available to Withdraw")}</p>
-              <p className="text-sm font-semibold text-white tabular-nums">{formatUSD(balance)}</p>
-              <p className="text-[10px] text-white/40 tabular-nums">≈ {formatXAF(balance)}</p>
-            </div>
+          </div>
+          <div className="min-w-0 border-l border-app-line pl-3">
+            <p className="text-[10px] font-medium text-app-ink-soft">
+              {t("Available to Withdraw")}
+            </p>
+            <p className="text-sm font-bold text-app-ink tabular-nums">{formatUSD(balance)}</p>
+            <p className="text-[10px] text-app-ink-soft tabular-nums">≈ {formatXAF(balance)}</p>
           </div>
         </section>
 
         {/* Portfolio overview */}
-        <section className="rounded-2xl border border-white/5 bg-[#0F1012] p-4">
+        <section className="app-card p-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-white">{t("Portfolio Overview")}</h2>
+            <h2 className="text-sm font-bold text-app-ink">{t("Portfolio Overview")}</h2>
             <Link
               to="/dashboard/wallet"
-              className="flex items-center gap-0.5 text-[11px] font-medium text-[#00FF88]"
+              className="flex items-center gap-0.5 text-[11px] font-bold text-[#c2622f]"
             >
               {t("View Details")} <ChevronRight className="h-3.5 w-3.5" />
             </Link>
@@ -307,10 +312,10 @@ function DashboardHome() {
               className="relative grid h-28 w-28 shrink-0 place-items-center rounded-full"
               style={{ background: donut }}
             >
-              <div className="grid h-[86px] w-[86px] place-items-center rounded-full bg-[#0F1012]">
+              <div className="grid h-[86px] w-[86px] place-items-center rounded-full bg-[#fffdf8]">
                 <div className="text-center">
-                  <p className="text-lg font-bold leading-none text-white">100%</p>
-                  <p className="mt-1 text-[9px] uppercase tracking-[0.12em] text-white/45">
+                  <p className="text-lg font-bold leading-none text-app-ink">100%</p>
+                  <p className="mt-1 text-[9px] uppercase tracking-[0.12em] text-app-ink-soft">
                     {t("Portfolio")}
                   </p>
                 </div>
@@ -318,8 +323,8 @@ function DashboardHome() {
             </div>
             <ul className="min-w-0 flex-1 space-y-2.5">
               <LegendRow color={GREEN} label={t("Available Balance")} value={balance} />
-              <LegendRow color="#3B82F6" label={t("Total Profit")} value={profit} />
-              <LegendRow color="#8B5CF6" label={t("Withdrawn")} value={totalWithdrawn} />
+              <LegendRow color={TERRACOTTA} label={t("Total Profit")} value={profit} />
+              <LegendRow color={AMBER} label={t("Withdrawn")} value={totalWithdrawn} />
             </ul>
           </div>
         </section>
@@ -341,23 +346,23 @@ function QuickAction({
   to: string;
   label: string;
   icon: typeof ArrowDownLeft;
-  tone: "green" | "blue" | "amber" | "purple";
+  tone: "leaf" | "terra" | "amber" | "ink";
 }) {
   const tones: Record<string, string> = {
-    green: "bg-[#00FF88]/15 text-[#00FF88]",
-    blue: "bg-[#3B82F6]/15 text-[#3B82F6]",
-    amber: "bg-[#F59E0B]/15 text-[#F59E0B]",
-    purple: "bg-[#8B5CF6]/15 text-[#8B5CF6]",
+    leaf: "bg-[#3e7a4f]/12 text-[#3e7a4f]",
+    terra: "bg-[#c2622f]/12 text-[#c2622f]",
+    amber: "bg-[#c98a2e]/16 text-[#a9701c]",
+    ink: "bg-[#211c18]/8 text-[#211c18]",
   };
   return (
     <Link
       to={to as never}
-      className="flex flex-col items-center gap-2 rounded-2xl border border-white/5 bg-[#101113] px-1 py-3 transition active:scale-[0.97]"
+      className="app-card flex flex-col items-center gap-2 rounded-2xl px-1 py-3 transition active:scale-[0.97]"
     >
-      <span className={`grid h-10 w-10 place-items-center rounded-full ${tones[tone]}`}>
+      <span className={`grid h-11 w-11 place-items-center rounded-full ${tones[tone]}`}>
         <Icon className="h-5 w-5" />
       </span>
-      <span className="text-center text-[10px] font-medium leading-tight text-white/80">
+      <span className="text-center text-[10px] font-semibold leading-tight text-app-ink">
         {label}
       </span>
     </Link>
@@ -374,36 +379,34 @@ function SummaryCard({
   to: string;
   label: string;
   value: number;
-  tone: "green" | "violet";
+  tone: "leaf" | "terra";
   icon: typeof TrendingUp;
 }) {
-  const green = tone === "green";
+  const leaf = tone === "leaf";
   return (
     <Link
       to={to as never}
-      className={`relative overflow-hidden rounded-2xl border p-4 ${
-        green
-          ? "border-[#00FF88]/20 bg-gradient-to-br from-[#00FF88]/10 via-[#00FF88]/[0.04] to-transparent"
-          : "border-[#8B5CF6]/20 bg-gradient-to-br from-[#8B5CF6]/10 via-[#3B82F6]/[0.06] to-transparent"
+      className={`relative overflow-hidden rounded-2xl border bg-[#fffdf8] p-4 shadow-[0_18px_38px_-32px_rgba(33,28,24,0.55)] transition active:scale-[0.99] ${
+        leaf ? "border-[#3e7a4f]/25" : "border-[#c2622f]/25"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="pt-0.5 text-[11px] font-medium text-white/60">{label}</p>
+        <p className="pt-0.5 text-[11px] font-semibold text-app-ink-soft">{label}</p>
         <span
           className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${
-            green ? "bg-[#00FF88]/15 text-[#00FF88]" : "bg-[#8B5CF6]/15 text-[#A78BFA]"
+            leaf ? "bg-[#3e7a4f]/12 text-[#3e7a4f]" : "bg-[#c2622f]/12 text-[#c2622f]"
           }`}
         >
           <Icon className="h-4 w-4" />
         </span>
       </div>
-      <p className="mt-2.5 text-xl font-bold leading-none text-white tabular-nums">
+      <p className="mt-2.5 text-xl font-bold leading-none text-app-ink tabular-nums">
         {formatUSD(value)}
       </p>
-      <p className="mt-1 text-[10px] text-white/40 tabular-nums">≈ {formatXAF(value)}</p>
+      <p className="mt-1 text-[10px] text-app-ink-soft tabular-nums">≈ {formatXAF(value)}</p>
       <div className="mt-3 flex items-end justify-between">
-        {green ? <Sparkline /> : <MiniBars />}
-        <span className="grid h-7 w-7 place-items-center rounded-full border border-white/10 text-white/70">
+        {leaf ? <Sparkline /> : <MiniBars />}
+        <span className="grid h-7 w-7 place-items-center rounded-full border border-app-line text-app-ink-soft">
           <ArrowUpRight className="h-3.5 w-3.5" />
         </span>
       </div>
@@ -414,11 +417,11 @@ function SummaryCard({
 function LegendRow({ color, label, value }: { color: string; label: string; value: number }) {
   return (
     <li className="flex items-center justify-between gap-2 text-xs">
-      <span className="flex min-w-0 items-center gap-2 text-white/55">
+      <span className="flex min-w-0 items-center gap-2 text-app-ink-soft">
         <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
         <span className="truncate">{label}</span>
       </span>
-      <span className="shrink-0 font-semibold text-white tabular-nums">{formatUSD(value)}</span>
+      <span className="shrink-0 font-bold text-app-ink tabular-nums">{formatUSD(value)}</span>
     </li>
   );
 }
@@ -441,7 +444,7 @@ function Sparkline() {
 function MiniBars() {
   return (
     <svg viewBox="0 0 64 24" className="h-6 w-16" aria-hidden>
-      <g fill="#A78BFA">
+      <g fill={TERRACOTTA}>
         <rect x="2" y="14" width="6" height="8" rx="2" opacity="0.55" />
         <rect x="12" y="10" width="6" height="12" rx="2" opacity="0.7" />
         <rect x="22" y="12" width="6" height="10" rx="2" opacity="0.6" />
@@ -458,16 +461,16 @@ function GrowthChart() {
     <svg viewBox="0 0 160 130" className="h-auto w-full" aria-hidden>
       <defs>
         <linearGradient id="hero-bar-teal" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#7DFFE0" />
-          <stop offset="100%" stopColor="#0E9F8C" />
+          <stop offset="0%" stopColor="#eaf4e6" />
+          <stop offset="100%" stopColor="#9cc6a6" />
         </linearGradient>
         <linearGradient id="hero-bar-blue" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#7DD3FC" />
-          <stop offset="100%" stopColor="#1D4ED8" />
+          <stop offset="0%" stopColor="#f8ddc0" />
+          <stop offset="100%" stopColor="#c2622f" />
         </linearGradient>
         <linearGradient id="hero-pedestal" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#16241F" />
-          <stop offset="100%" stopColor="#0A100E" />
+          <stop offset="0%" stopColor="#2f6040" />
+          <stop offset="100%" stopColor="#1e4230" />
         </linearGradient>
         <filter id="hero-glow" x="-40%" y="-40%" width="180%" height="180%">
           <feGaussianBlur stdDeviation="2.6" result="blur" />
@@ -483,17 +486,17 @@ function GrowthChart() {
         rx="64"
         ry="16"
         fill="url(#hero-pedestal)"
-        stroke={GREEN}
-        strokeOpacity="0.28"
+        stroke="#f3e6c8"
+        strokeOpacity="0.35"
       />
       <ellipse
         cx="80"
         cy="105"
         rx="52"
         ry="11"
-        fill="#0D1714"
-        stroke={GREEN}
-        strokeOpacity="0.12"
+        fill="#26523a"
+        stroke="#f3e6c8"
+        strokeOpacity="0.2"
       />
       <g filter="url(#hero-glow)">
         <rect
@@ -537,14 +540,14 @@ function GrowthChart() {
       <path
         d="M30 88 C 52 80, 62 62, 82 58 S 112 40, 130 24"
         fill="none"
-        stroke={GREEN}
+        stroke="#f7edd6"
         strokeWidth="2.5"
         strokeLinecap="round"
       />
       <path
         d="M121 21 L 132 24 L 129 35"
         fill="none"
-        stroke={GREEN}
+        stroke="#f7edd6"
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"
