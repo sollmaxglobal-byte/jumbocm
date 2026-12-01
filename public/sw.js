@@ -5,6 +5,14 @@
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
+/* Pass-through fetch handler. Chrome only shows the PWA install prompt for a
+   service worker that handles `fetch`; nothing is cached — pages always come
+   from the network. */
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  event.respondWith(fetch(event.request));
+});
+
 function readPayload(event) {
   let payload = {};
   try {
