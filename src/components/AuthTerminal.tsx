@@ -95,12 +95,12 @@ export function AuthTerminalShell({
             <svg viewBox="0 0 320 88" role="presentation" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="auth-chart-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#e8c98a" stopOpacity="0.34" />
-                  <stop offset="100%" stopColor="#e8c98a" stopOpacity="0" />
+                  <stop offset="0%" stopColor="#c2622f" stopOpacity="0.26" />
+                  <stop offset="100%" stopColor="#c2622f" stopOpacity="0" />
                 </linearGradient>
                 <linearGradient id="auth-chart-line" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#8fae9d" />
-                  <stop offset="100%" stopColor="#e8c98a" />
+                  <stop offset="0%" stopColor="#3e7a4f" />
+                  <stop offset="100%" stopColor="#c2622f" />
                 </linearGradient>
               </defs>
               <path
