@@ -1,6 +1,7 @@
 import { registerPushDevice, unregisterPushDevice } from "./push.functions";
 
 const TOKEN_KEY = "jumbocm_fcm_token";
+const INSTALLED_KEY = "jumbocm_app_installed";
 
 type FirebaseWebConfig = {
   apiKey: string;
@@ -43,6 +44,31 @@ export function isStandalone() {
     modes.some((mode) => window.matchMedia(`(display-mode: ${mode})`).matches) ||
     (window.navigator as unknown as { standalone?: boolean }).standalone === true
   );
+}
+
+export function markAppInstalled() {
+  try {
+    localStorage.setItem(INSTALLED_KEY, "1");
+  } catch {
+    // Private mode / storage disabled: the display-mode check still applies.
+  }
+}
+
+/**
+ * True once this device has the app installed. The installed app records the flag on
+ * launch, so the browser tab stops asking the user to install it again.
+ */
+export function appInstalled() {
+  if (typeof window === "undefined") return false;
+  if (isStandalone()) {
+    markAppInstalled();
+    return true;
+  }
+  try {
+    return localStorage.getItem(INSTALLED_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 export function pushSupported() {

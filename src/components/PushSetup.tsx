@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/hooks/useI18n";
 import {
+  appInstalled,
   enablePush,
   pushEnabled,
   pushStatus,
@@ -38,6 +39,8 @@ export function PushSetup() {
         }
       }
       if (current === "unconfigured") return;
+      // The app is already installed: never ask the user to install it again.
+      if (current === "needs-install" && appInstalled()) return;
       if (localStorage.getItem(DISMISS_KEY) === "1") return;
 
       setStatus(current);

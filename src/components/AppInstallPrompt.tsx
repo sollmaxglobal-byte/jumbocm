@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Download, X, Share } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/hooks/useI18n";
-import { registerPushWorker } from "@/lib/push-client";
+import { appInstalled, isIos, markAppInstalled, registerPushWorker } from "@/lib/push-client";
 
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -10,25 +10,6 @@ interface InstallPromptEvent extends Event {
 }
 
 const DISMISS_KEY = "jumbocm-install-dismissed";
-
-function isStandalone() {
-  if (typeof window === "undefined") return true;
-  const displayModes = ["standalone", "fullscreen", "minimal-ui", "window-controls-overlay"];
-  const matched = displayModes.some((m) => window.matchMedia(`(display-mode: ${m})`).matches);
-  const iosStandalone =
-    (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-  return matched || iosStandalone;
-}
-
-function isIos() {
-  if (typeof navigator === "undefined") return false;
-  const ua = navigator.userAgent;
-  const iOS = /iPad|iPhone|iPod/.test(ua);
-  const iPadOS =
-    navigator.platform === "MacIntel" &&
-    (navigator as unknown as { maxTouchPoints: number }).maxTouchPoints > 1;
-  return iOS || iPadOS;
-}
 
 interface AppInstallActionProps {
   compact?: boolean;
@@ -45,7 +26,7 @@ export function AppInstallAction({ compact = false }: AppInstallActionProps) {
     void registerPushWorker().catch((error) =>
       console.warn("[v0] Service worker registration failed", error),
     );
-    if (isStandalone()) return;
+    if (appInstalled()) return;
     const onPrompt = (event: Event) => {
       event.preventDefault();
       setPrompt(event as InstallPromptEvent);
@@ -73,7 +54,7 @@ export function AppInstallAction({ compact = false }: AppInstallActionProps) {
   };
 
   if (!mounted) return null;
-  if (isStandalone()) return null;
+  if (appInstalled()) return null;
   return (
     <Button
       type="button"
@@ -123,7 +104,7 @@ export function AppInstallPrompt() {
     });
 
     // Never show inside the installed app, or once the user dismissed / installed it.
-    if (isStandalone()) return;
+    if (appInstalled()) return;
     if (localStorage.getItem(DISMISS_KEY) === "1") return;
 
     // Chrome / Edge / Samsung (Android + desktop)
@@ -134,6 +115,7 @@ export function AppInstallPrompt() {
     };
     // Fired by the browser once the PWA is actually installed
     const onInstalled = () => {
+      markAppInstalled();
       localStorage.setItem(DISMISS_KEY, "1");
       setPrompt(null);
       setShowIosHint(false);
