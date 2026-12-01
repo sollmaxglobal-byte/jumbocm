@@ -15,6 +15,7 @@ import {
   Mail,
   BellRing,
   MessageSquareText,
+  Headphones,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ const NAV: NavItem[] = [
   { to: "/admin/methods", label: "Payment methods", icon: Settings },
   { to: "/admin/emails", label: "Email templates", icon: Mail },
   { to: "/admin/push", label: "Push notifications", icon: BellRing },
+  { to: "/admin/support", label: "Support chat", icon: Headphones },
   { to: "/admin/settings", label: "Site settings", icon: Cog },
 ];
 

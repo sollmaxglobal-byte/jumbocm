@@ -846,6 +846,75 @@ export type Database = {
         }
         Relationships: []
       }
+      support_conversations: {
+        Row: {
+          created_at: string
+          id: string
+          last_message_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      support_messages: {
+        Row: {
+          attachment_name: string | null
+          attachment_path: string | null
+          attachment_type: string | null
+          body: string
+          conversation_id: string
+          created_at: string
+          duration_seconds: number | null
+          id: string
+          kind: string
+          read_by_admin: boolean
+          read_by_user: boolean
+          sender_id: string
+          sender_role: string
+        }
+        Insert: {
+          attachment_name?: string | null
+          attachment_path?: string | null
+          attachment_type?: string | null
+          body?: string
+          conversation_id: string
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          kind?: string
+          read_by_admin?: boolean
+          read_by_user?: boolean
+          sender_id: string
+          sender_role: string
+        }
+        Update: {
+          attachment_name?: string | null
+          attachment_path?: string | null
+          attachment_type?: string | null
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          kind?: string
+          read_by_admin?: boolean
+          read_by_user?: boolean
+          sender_id?: string
+          sender_role?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       public_app_settings: {
