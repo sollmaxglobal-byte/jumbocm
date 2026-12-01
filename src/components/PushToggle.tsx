@@ -3,20 +3,44 @@ import { Bell, BellOff } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/hooks/useI18n";
-import { disablePush, enablePush, pushEnabled, pushSupported } from "@/lib/push-client";
+import { disablePush, enablePush, pushEnabled, pushStatus, type PushStatus } from "@/lib/push-client";
+
+const STATUS_NOTE: Record<PushStatus, { en: string; fr: string }> = {
+  ready: {
+    en: "Get instant alerts for every deposit, withdrawal and announcement.",
+    fr: "Recevez une alerte instantanée pour chaque dépôt, retrait et annonce.",
+  },
+  "needs-install": {
+    en: "On iPhone, tap Share → “Add to Home Screen”, then turn alerts on from the installed app.",
+    fr: "Sur iPhone, appuyez sur Partager → « Sur l’écran d’accueil », puis activez les alertes depuis l’app installée.",
+  },
+  denied: {
+    en: "Blocked in your browser. Allow notifications for JumboCM in site settings to turn alerts back on.",
+    fr: "Bloquées par le navigateur. Autorisez les notifications pour JumboCM dans les réglages du site.",
+  },
+  unsupported: {
+    en: "This browser can’t receive push notifications. Use Chrome on Android or Safari on iPhone.",
+    fr: "Ce navigateur ne gère pas les notifications push. Utilisez Chrome (Android) ou Safari (iPhone).",
+  },
+  unconfigured: {
+    en: "Push notifications are not available yet.",
+    fr: "Les notifications push ne sont pas encore disponibles.",
+  },
+};
 
 export function PushToggle() {
   const { lang } = useI18n();
   const fr = lang === "fr";
   const [on, setOn] = useState(false);
-  const [supported, setSupported] = useState(true);
+  const [status, setStatus] = useState<PushStatus>("ready");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setSupported(pushSupported());
-    if (!pushSupported()) return;
+    setStatus(pushStatus());
     void pushEnabled().then(setOn);
   }, []);
+
+  const canToggle = status === "ready";
 
   const toggle = async () => {
     setBusy(true);
@@ -29,13 +53,15 @@ export function PushToggle() {
         const res = await enablePush();
         if (res === "enabled") {
           setOn(true);
+          setStatus("ready");
           toast.success(fr ? "Notifications activées" : "Notifications turned on");
         } else if (res === "denied") {
+          setStatus("denied");
           toast.error(
-            fr
-              ? "Notifications bloquées par le navigateur"
-              : "Notifications blocked in your browser",
+            fr ? "Notifications bloquées par le navigateur" : "Notifications blocked in your browser",
           );
+        } else {
+          setStatus(res);
         }
       }
     } catch {
@@ -44,6 +70,8 @@ export function PushToggle() {
       setBusy(false);
     }
   };
+
+  const note = STATUS_NOTE[status];
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5">
@@ -61,27 +89,19 @@ export function PushToggle() {
         <Button
           size="sm"
           variant={on ? "outline" : "default"}
-          disabled={busy || !supported}
+          disabled={busy || (!canToggle && !on)}
           onClick={toggle}
         >
-          {!supported
+          {on
             ? fr
-              ? "Non pris en charge"
-              : "Unsupported"
-            : on
-              ? fr
-                ? "Désactiver"
-                : "Turn off"
-              : fr
-                ? "Activer"
-                : "Turn on"}
+              ? "Désactiver"
+              : "Turn off"
+            : fr
+              ? "Activer"
+              : "Turn on"}
         </Button>
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">
-        {fr
-          ? "Recevez une alerte instantanée pour chaque dépôt, retrait et annonce."
-          : "Get instant alerts for every deposit, withdrawal and announcement."}
-      </p>
+      <p className="mt-2 text-xs text-muted-foreground">{fr ? note.fr : note.en}</p>
     </div>
   );
 }
