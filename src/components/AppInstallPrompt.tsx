@@ -158,7 +158,7 @@ export function AppInstallPrompt() {
   };
 
   return (
-    <aside className="fixed inset-x-3 bottom-20 z-[70] mx-auto flex max-w-md items-center gap-3 rounded-[22px] border border-app-line bg-[#fffdf8] p-3 text-app-ink shadow-[0_24px_48px_-30px_rgba(33,28,24,0.6)] md:bottom-5">
+    <aside className="fixed inset-x-3 bottom-20 z-[70] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-border bg-card p-3 text-card-foreground shadow-elegant md:bottom-5">
       <img
         src="/jumbocm-app-icon-192.png"
         alt=""
@@ -170,7 +170,7 @@ export function AppInstallPrompt() {
         <p className="text-sm font-bold">
           {lang === "fr" ? "Installer JumboCM" : "Install JumboCM"}
         </p>
-        <p className="text-xs font-medium text-app-ink-soft">
+        <p className="text-xs font-medium text-muted-foreground">
           {showIosHint
             ? lang === "fr"
               ? "Appuyez sur Partager puis « Sur l’écran d’accueil »."
@@ -181,13 +181,12 @@ export function AppInstallPrompt() {
         </p>
       </div>
       {showIosHint ? (
-        <Share className="h-5 w-5 shrink-0 text-[#3e7a4f]" aria-hidden />
+        <Share className="h-5 w-5 shrink-0 text-primary" aria-hidden />
       ) : (
         <Button
           size="icon"
           aria-label={lang === "fr" ? "Installer l’application" : "Install app"}
           onClick={install}
-          className="bg-[#c2622f] text-[#fff8ee] hover:bg-[#a94f22]"
         >
           <Download className="h-4 w-4" />
         </Button>
@@ -197,7 +196,6 @@ export function AppInstallPrompt() {
         variant="ghost"
         aria-label={lang === "fr" ? "Fermer" : "Dismiss"}
         onClick={close}
-        className="text-app-ink-soft hover:bg-[#211c18]/5 hover:text-app-ink"
       >
         <X className="h-4 w-4" />
       </Button>

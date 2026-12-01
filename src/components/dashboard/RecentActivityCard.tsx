@@ -18,12 +18,12 @@ type Activity = {
 type RawRow = { id: string; amount: number; status: string; created_at: string };
 
 const STATUS_STYLE: Record<string, { label: string; className: string }> = {
-  pending: { label: "Pending", className: "bg-[#c98a2e]/16 text-[#a9701c]" },
-  approved: { label: "Completed", className: "bg-[#3e7a4f]/14 text-[#3e7a4f]" },
-  paid: { label: "Paid", className: "bg-[#3e7a4f]/14 text-[#3e7a4f]" },
-  dispatched: { label: "Processing", className: "bg-[#c98a2e]/16 text-[#a9701c]" },
-  rejected: { label: "Rejected", className: "bg-[#b3261e]/12 text-[#b3261e]" },
-  failed: { label: "Failed", className: "bg-[#b3261e]/12 text-[#b3261e]" },
+  pending: { label: "Pending", className: "bg-[#F59E0B]/12 text-[#F59E0B]" },
+  approved: { label: "Completed", className: "bg-[#00FF88]/12 text-[#00FF88]" },
+  paid: { label: "Paid", className: "bg-[#00FF88]/12 text-[#00FF88]" },
+  dispatched: { label: "Processing", className: "bg-[#F59E0B]/12 text-[#F59E0B]" },
+  rejected: { label: "Rejected", className: "bg-[#EF4444]/12 text-[#EF4444]" },
+  failed: { label: "Failed", className: "bg-[#EF4444]/12 text-[#EF4444]" },
 };
 
 /** UTC clock time so it always matches the UTC date shown next to it. */
@@ -79,32 +79,32 @@ export function RecentActivityCard() {
   }, [user]);
 
   return (
-    <section className="app-card p-4">
+    <section className="rounded-2xl border border-white/5 bg-[#0F1012] p-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-bold text-app-ink">{t("Recent activity")}</h2>
+        <h2 className="text-sm font-semibold text-white">{t("Recent activity")}</h2>
         <Link
           to="/dashboard/transactions"
-          className="flex items-center gap-0.5 text-[11px] font-bold text-[#c2622f]"
+          className="flex items-center gap-0.5 text-[11px] font-medium text-[#00FF88]"
         >
           {t("View all")} <ChevronRight className="h-3.5 w-3.5" />
         </Link>
       </div>
 
       {rows.length === 0 ? (
-        <p className="mt-4 text-xs text-app-ink-soft">{t("No deposits or withdrawals yet.")}</p>
+        <p className="mt-4 text-xs text-white/45">{t("No deposits or withdrawals yet.")}</p>
       ) : (
-        <ul className="mt-1 divide-y divide-app-line">
+        <ul className="mt-1 divide-y divide-white/5">
           {rows.map((row) => {
             const deposit = row.type === "deposit";
             const status = STATUS_STYLE[row.status] ?? {
               label: row.status,
-              className: "bg-[#211c18]/6 text-app-ink-soft",
+              className: "bg-white/5 text-white/50",
             };
             return (
               <li key={row.id} className="flex items-center gap-3 py-3">
                 <span
                   className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${
-                    deposit ? "bg-[#3e7a4f]/12 text-[#3e7a4f]" : "bg-[#c2622f]/12 text-[#c2622f]"
+                    deposit ? "bg-[#00FF88]/12 text-[#00FF88]" : "bg-[#F59E0B]/12 text-[#F59E0B]"
                   }`}
                   aria-hidden
                 >
@@ -116,10 +116,10 @@ export function RecentActivityCard() {
                 </span>
 
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-bold text-app-ink">
+                  <p className="truncate text-[13px] font-semibold text-white">
                     {deposit ? t("Deposit") : t("Withdrawal")}
                   </p>
-                  <p className="mt-0.5 text-[11px] font-medium tabular-nums text-app-ink-soft">
+                  <p className="mt-0.5 text-[11px] font-medium tabular-nums text-white/40">
                     {formatDate(row.date)} · {timeOf(row.date)}
                   </p>
                 </div>
@@ -129,9 +129,9 @@ export function RecentActivityCard() {
                     value={row.amount}
                     primary="usd"
                     primaryClassName={`text-[13px] font-semibold ${
-                      deposit ? "text-[#3e7a4f]" : "text-app-ink"
+                      deposit ? "text-[#00FF88]" : "text-white"
                     }`}
-                    usdClassName="text-[10px] font-medium text-app-ink-soft"
+                    usdClassName="text-[10px] font-medium text-white/40"
                   />
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${status.className}`}

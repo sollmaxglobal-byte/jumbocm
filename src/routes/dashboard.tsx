@@ -55,7 +55,7 @@ function DashboardLayout() {
   // The dashboard home renders its own dark app shell (header + bottom nav).
   if (path === "/dashboard") {
     return (
-      <div className="app-shell min-h-screen bg-app-cream">
+      <div className="app-shell min-h-screen bg-[#0A0B0D]">
         <Outlet />
         <PushSetup />
         <AppInstallPrompt />
@@ -68,7 +68,7 @@ function DashboardLayout() {
       className={`app-shell min-h-screen bg-background pb-24 md:pb-0 ${appMode ? "app-shell-standalone" : ""}`}
     >
       {/* Top bar */}
-      <header className="sticky top-0 z-30 border-b border-app-line bg-[#fbf6ec]/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+      <header className="sticky top-0 z-30 bg-[#F5F4EF]/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="app-header mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
           <Link to="/" className="flex items-center">
             <img
@@ -101,8 +101,8 @@ function DashboardLayout() {
                   to={item.to as never}
                   className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
                     active
-                      ? "bg-[#c2622f] text-[#fff8ee]"
-                      : "text-app-ink-soft hover:bg-[#211c18]/5"
+                      ? "bg-primary text-primary-foreground"
+                      : "text-foreground/70 hover:bg-muted"
                   }`}
                 >
                   <item.icon className="h-4 w-4" />
