@@ -1,38 +1,69 @@
-import { getPushPublicKey, savePushSubscription, removePushSubscription } from "./push.functions";
+import { registerPushDevice, unregisterPushDevice } from "./push.functions";
 
-function urlBase64ToUint8Array(base64: string) {
-  const padding = "=".repeat((4 - (base64.length % 4)) % 4);
-  const raw = atob((base64 + padding).replace(/-/g, "+").replace(/_/g, "/"));
-  const out = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i += 1) out[i] = raw.charCodeAt(i);
-  return out;
+const TOKEN_KEY = "jumbocm_fcm_token";
+
+type FirebaseWebConfig = {
+  apiKey: string;
+  projectId: string;
+  messagingSenderId: string;
+  appId: string;
+  vapidKey: string;
+};
+
+/** Public Firebase web config (safe for the browser). Null until the project is set up. */
+function firebaseConfig(): FirebaseWebConfig | null {
+  const env = import.meta.env as unknown as Record<string, string | undefined>;
+  const apiKey = env["VITE_FIREBASE_API_KEY"];
+  const projectId = env["VITE_FIREBASE_PROJECT_ID"];
+  const messagingSenderId = env["VITE_FIREBASE_MESSAGING_SENDER_ID"];
+  const appId = env["VITE_FIREBASE_APP_ID"];
+  const vapidKey = env["VITE_FIREBASE_VAPID_KEY"];
+  if (!apiKey || !projectId || !messagingSenderId || !appId || !vapidKey) return null;
+  return { apiKey, projectId, messagingSenderId, appId, vapidKey };
 }
 
-function encodeKey(sub: PushSubscription, name: "p256dh" | "auth") {
-  const key = sub.getKey(name);
-  if (!key) return "";
-  return btoa(String.fromCharCode(...new Uint8Array(key)))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
+export function pushConfigured() {
+  return firebaseConfig() !== null;
 }
 
-function sameKey(left: ArrayBuffer | null, right: Uint8Array) {
-  if (!left) return false;
-  const current = new Uint8Array(left);
-  return current.length === right.length && current.every((value, index) => value === right[index]);
-}
-
-export function pushSupported() {
-  return typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window;
+export function isIos() {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  const iOS = /iPad|iPhone|iPod/.test(ua);
+  const iPadOs =
+    navigator.platform === "MacIntel" &&
+    (navigator as unknown as { maxTouchPoints: number }).maxTouchPoints > 1;
+  return iOS || iPadOs;
 }
 
 export function isStandalone() {
   if (typeof window === "undefined") return false;
+  const modes = ["standalone", "fullscreen", "minimal-ui", "window-controls-overlay"];
   return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    (window.navigator as { standalone?: boolean }).standalone === true
+    modes.some((mode) => window.matchMedia(`(display-mode: ${mode})`).matches) ||
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true
   );
+}
+
+export function pushSupported() {
+  return (
+    typeof window !== "undefined" &&
+    "serviceWorker" in navigator &&
+    "PushManager" in window &&
+    "Notification" in window
+  );
+}
+
+export type PushStatus = "ready" | "needs-install" | "denied" | "unsupported" | "unconfigured";
+
+/** Why push can or cannot be turned on right now, in the order that matters to the user. */
+export function pushStatus(): PushStatus {
+  if (!pushConfigured()) return "unconfigured";
+  // iPhone/iPad only deliver web push to apps added to the Home Screen.
+  if (isIos() && !isStandalone()) return "needs-install";
+  if (!pushSupported()) return "unsupported";
+  if (Notification.permission === "denied") return "denied";
+  return "ready";
 }
 
 export async function registerPushWorker() {
@@ -40,54 +71,68 @@ export async function registerPushWorker() {
   return navigator.serviceWorker.register("/sw.js", { scope: "/" });
 }
 
-export async function enablePush(): Promise<"enabled" | "denied" | "unsupported"> {
-  if (!pushSupported()) return "unsupported";
+async function messagingInstance(registration: ServiceWorkerRegistration) {
+  const config = firebaseConfig();
+  if (!config) throw new Error("Push notifications are not configured");
+  const { initializeApp, getApp, getApps } = await import("firebase/app");
+  const { getMessaging, getToken, isSupported } = await import("firebase/messaging");
+  if (!(await isSupported())) throw new Error("Push notifications are not supported here");
+  const app = getApps().length ? getApp() : initializeApp(config);
+  const messaging = getMessaging(app);
+  const token = await getToken(messaging, {
+    vapidKey: config.vapidKey,
+    serviceWorkerRegistration: registration,
+  });
+  return { messaging, token, getToken };
+}
+
+export type EnableResult = "enabled" | PushStatus;
+
+export async function enablePush(): Promise<EnableResult> {
+  const status = pushStatus();
+  if (status !== "ready") return status;
+
   const permission =
     Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
   if (permission !== "granted") return "denied";
 
-  const reg = await registerPushWorker();
-  if (!reg) return "unsupported";
+  const registration = await registerPushWorker();
+  if (!registration) return "unsupported";
   await navigator.serviceWorker.ready;
 
-  const { publicKey } = await getPushPublicKey();
-  const applicationServerKey = urlBase64ToUint8Array(publicKey);
-  let existing = await reg.pushManager.getSubscription();
-  if (existing && !sameKey(existing.options.applicationServerKey, applicationServerKey)) {
-    await existing.unsubscribe();
-    existing = null;
-  }
-  const sub =
-    existing ??
-    (await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey,
-    }));
-
-  await savePushSubscription({
+  const { token } = await messagingInstance(registration);
+  await registerPushDevice({
     data: {
-      endpoint: sub.endpoint,
-      p256dh: encodeKey(sub, "p256dh"),
-      auth: encodeKey(sub, "auth"),
+      token,
+      platform: isIos() ? "ios" : "android",
       userAgent: navigator.userAgent,
     },
   });
+  localStorage.setItem(TOKEN_KEY, token);
   return "enabled";
 }
 
 export async function disablePush() {
-  if (!pushSupported()) return;
-  const reg = await navigator.serviceWorker.getRegistration("/");
-  const sub = await reg?.pushManager.getSubscription();
-  if (!sub) return;
-  await removePushSubscription({ data: { endpoint: sub.endpoint } });
-  await sub.unsubscribe();
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) await unregisterPushDevice({ data: { token } }).catch(() => {});
+  localStorage.removeItem(TOKEN_KEY);
+
+  try {
+    const registration = await navigator.serviceWorker.getRegistration("/");
+    const config = firebaseConfig();
+    if (!registration || !config) return;
+    const { initializeApp, getApp, getApps } = await import("firebase/app");
+    const { getMessaging, deleteToken } = await import("firebase/messaging");
+    const app = getApps().length ? getApp() : initializeApp(config);
+    await deleteToken(getMessaging(app));
+  } catch (err) {
+    console.warn("[push] could not delete FCM token", err);
+  }
 }
 
 export async function pushEnabled() {
   if (!pushSupported() || Notification.permission !== "granted") return false;
-  const reg = await navigator.serviceWorker.getRegistration("/");
-  return Boolean(await reg?.pushManager.getSubscription());
+  return Boolean(localStorage.getItem(TOKEN_KEY));
 }
 
 export function pushPermission() {

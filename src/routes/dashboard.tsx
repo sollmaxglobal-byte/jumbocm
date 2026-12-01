@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { PushSetup } from "@/components/PushSetup";
+import { AppInstallPrompt } from "@/components/AppInstallPrompt";
 import { DashboardBottomNav } from "@/components/DashboardBottomNav";
 import { isStandalone } from "@/lib/push-client";
 
@@ -57,6 +58,7 @@ function DashboardLayout() {
       <div className="app-shell min-h-screen bg-[#0A0B0D]">
         <Outlet />
         <PushSetup />
+        <AppInstallPrompt />
       </div>
     );
   }

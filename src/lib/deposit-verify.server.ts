@@ -109,20 +109,13 @@ async function setNote(depositId: string, note: string) {
 
 async function notifyApproved(userId: string, amount: number, depositId: string) {
   try {
-    const { deliver } = await import("@/lib/push.server");
-    const db = await admin();
-    const { data: subs } = await db
-      .from("push_subscriptions")
-      .select("id,endpoint,p256dh,auth")
-      .eq("user_id", userId);
-    if (subs?.length) {
-      await deliver(subs, {
-        title: "Deposit successful",
-        body: `Your deposit of ${Math.trunc(amount).toLocaleString("fr-CM")} XAF has been approved and added to your balance.`,
-        url: "/dashboard/wallet",
-        tag: `deposit-${depositId}`,
-      });
-    }
+    const { deliverToUser } = await import("@/lib/push.server");
+    await deliverToUser(userId, {
+      title: "Deposit successful",
+      body: `Your deposit of ${Math.trunc(amount).toLocaleString("fr-CM")} XAF has been approved and added to your balance.`,
+      url: "/dashboard/wallet",
+      tag: `deposit-${depositId}`,
+    });
   } catch (err) {
     console.error("[auto-deposit] push failed", err);
   }

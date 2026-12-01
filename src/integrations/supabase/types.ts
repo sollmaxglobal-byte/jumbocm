@@ -602,31 +602,70 @@ export type Database = {
       }
       push_broadcasts: {
         Row: {
+          audience: string
           body: string
           created_at: string
           created_by: string | null
+          error: string | null
+          failed_count: number
           id: string
           sent_count: number
           title: string
           url: string | null
         }
         Insert: {
+          audience?: string
           body: string
           created_at?: string
           created_by?: string | null
+          error?: string | null
+          failed_count?: number
           id?: string
           sent_count?: number
           title: string
           url?: string | null
         }
         Update: {
+          audience?: string
           body?: string
           created_at?: string
           created_by?: string | null
+          error?: string | null
+          failed_count?: number
           id?: string
           sent_count?: number
           title?: string
           url?: string | null
+        }
+        Relationships: []
+      }
+      push_devices: {
+        Row: {
+          created_at: string
+          id: string
+          platform: string | null
+          token: string
+          updated_at: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          platform?: string | null
+          token: string
+          updated_at?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          platform?: string | null
+          token?: string
+          updated_at?: string
+          user_agent?: string | null
+          user_id?: string
         }
         Relationships: []
       }

@@ -117,20 +117,13 @@ export async function hasEligible(): Promise<boolean> {
 
 async function notifyPaid(userId: string, amount: number, id: string) {
   try {
-    const { deliver } = await import("@/lib/push.server");
-    const db = await admin();
-    const { data: subs } = await db
-      .from("push_subscriptions")
-      .select("id,endpoint,p256dh,auth")
-      .eq("user_id", userId);
-    if (subs?.length) {
-      await deliver(subs, {
-        title: "Withdrawal paid",
-        body: `Your withdrawal of ${Math.trunc(amount).toLocaleString("fr-CM")} XAF has been sent to your mobile money account.`,
-        url: "/dashboard/wallet",
-        tag: `withdrawal-${id}`,
-      });
-    }
+    const { deliverToUser } = await import("@/lib/push.server");
+    await deliverToUser(userId, {
+      title: "Withdrawal paid",
+      body: `Your withdrawal of ${Math.trunc(amount).toLocaleString("fr-CM")} XAF has been sent to your mobile money account.`,
+      url: "/dashboard/wallet",
+      tag: `withdrawal-${id}`,
+    });
   } catch (err) {
     console.error("[auto-withdraw] push failed", err);
   }
