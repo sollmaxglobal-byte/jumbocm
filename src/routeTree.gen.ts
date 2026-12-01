@@ -32,6 +32,7 @@ import { Route as AdminPlansRouteImport } from './routes/admin.plans'
 import { Route as AdminPushRouteImport } from './routes/admin.push'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminSmsRouteImport } from './routes/admin.sms'
+import { Route as AdminSupportRouteImport } from './routes/admin.support'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminWithdrawalsRouteImport } from './routes/admin.withdrawals'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
@@ -40,6 +41,7 @@ import { Route as DashboardInvestRouteImport } from './routes/dashboard.invest'
 import { Route as DashboardProfileRouteImport } from './routes/dashboard.profile'
 import { Route as DashboardReferRouteImport } from './routes/dashboard.refer'
 import { Route as DashboardReferralsRouteImport } from './routes/dashboard.referrals'
+import { Route as DashboardSupportRouteImport } from './routes/dashboard.support'
 import { Route as DashboardTransactionsRouteImport } from './routes/dashboard.transactions'
 import { Route as DashboardWalletRouteImport } from './routes/dashboard.wallet'
 import { Route as DashboardWithdrawRouteImport } from './routes/dashboard.withdraw'
@@ -171,6 +173,11 @@ const AdminSmsRoute = AdminSmsRouteImport.update({
   path: '/sms',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminSupportRoute = AdminSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -209,6 +216,11 @@ const DashboardReferRoute = DashboardReferRouteImport.update({
 const DashboardReferralsRoute = DashboardReferralsRouteImport.update({
   id: '/referrals',
   path: '/referrals',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardSupportRoute = DashboardSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardTransactionsRoute = DashboardTransactionsRouteImport.update({
@@ -313,6 +325,7 @@ export interface FileRoutesByFullPath {
   '/admin/push': typeof AdminPushRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/sms': typeof AdminSmsRoute
+  '/admin/support': typeof AdminSupportRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/withdrawals': typeof AdminWithdrawalsRoute
   '/dashboard/deposit': typeof DashboardDepositRoute
@@ -320,6 +333,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/refer': typeof DashboardReferRoute
   '/dashboard/referrals': typeof DashboardReferralsRoute
+  '/dashboard/support': typeof DashboardSupportRoute
   '/dashboard/transactions': typeof DashboardTransactionsRoute
   '/dashboard/wallet': typeof DashboardWalletRoute
   '/dashboard/withdraw': typeof DashboardWithdrawRoute
@@ -359,6 +373,7 @@ export interface FileRoutesByTo {
   '/admin/push': typeof AdminPushRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/sms': typeof AdminSmsRoute
+  '/admin/support': typeof AdminSupportRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/withdrawals': typeof AdminWithdrawalsRoute
   '/dashboard/deposit': typeof DashboardDepositRoute
@@ -366,6 +381,7 @@ export interface FileRoutesByTo {
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/refer': typeof DashboardReferRoute
   '/dashboard/referrals': typeof DashboardReferralsRoute
+  '/dashboard/support': typeof DashboardSupportRoute
   '/dashboard/transactions': typeof DashboardTransactionsRoute
   '/dashboard/wallet': typeof DashboardWalletRoute
   '/dashboard/withdraw': typeof DashboardWithdrawRoute
@@ -408,6 +424,7 @@ export interface FileRoutesById {
   '/admin/push': typeof AdminPushRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/sms': typeof AdminSmsRoute
+  '/admin/support': typeof AdminSupportRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/withdrawals': typeof AdminWithdrawalsRoute
   '/dashboard/deposit': typeof DashboardDepositRoute
@@ -415,6 +432,7 @@ export interface FileRoutesById {
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/refer': typeof DashboardReferRoute
   '/dashboard/referrals': typeof DashboardReferralsRoute
+  '/dashboard/support': typeof DashboardSupportRoute
   '/dashboard/transactions': typeof DashboardTransactionsRoute
   '/dashboard/wallet': typeof DashboardWalletRoute
   '/dashboard/withdraw': typeof DashboardWithdrawRoute
@@ -458,6 +476,7 @@ export interface FileRouteTypes {
     | '/admin/push'
     | '/admin/settings'
     | '/admin/sms'
+    | '/admin/support'
     | '/admin/users'
     | '/admin/withdrawals'
     | '/dashboard/deposit'
@@ -465,6 +484,7 @@ export interface FileRouteTypes {
     | '/dashboard/profile'
     | '/dashboard/refer'
     | '/dashboard/referrals'
+    | '/dashboard/support'
     | '/dashboard/transactions'
     | '/dashboard/wallet'
     | '/dashboard/withdraw'
@@ -504,6 +524,7 @@ export interface FileRouteTypes {
     | '/admin/push'
     | '/admin/settings'
     | '/admin/sms'
+    | '/admin/support'
     | '/admin/users'
     | '/admin/withdrawals'
     | '/dashboard/deposit'
@@ -511,6 +532,7 @@ export interface FileRouteTypes {
     | '/dashboard/profile'
     | '/dashboard/refer'
     | '/dashboard/referrals'
+    | '/dashboard/support'
     | '/dashboard/transactions'
     | '/dashboard/wallet'
     | '/dashboard/withdraw'
@@ -552,6 +574,7 @@ export interface FileRouteTypes {
     | '/admin/push'
     | '/admin/settings'
     | '/admin/sms'
+    | '/admin/support'
     | '/admin/users'
     | '/admin/withdrawals'
     | '/dashboard/deposit'
@@ -559,6 +582,7 @@ export interface FileRouteTypes {
     | '/dashboard/profile'
     | '/dashboard/refer'
     | '/dashboard/referrals'
+    | '/dashboard/support'
     | '/dashboard/transactions'
     | '/dashboard/wallet'
     | '/dashboard/withdraw'
@@ -768,6 +792,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSmsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/support': {
+      id: '/admin/support'
+      path: '/support'
+      fullPath: '/admin/support'
+      preLoaderRoute: typeof AdminSupportRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/users': {
       id: '/admin/users'
       path: '/users'
@@ -822,6 +853,13 @@ declare module '@tanstack/react-router' {
       path: '/referrals'
       fullPath: '/dashboard/referrals'
       preLoaderRoute: typeof DashboardReferralsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/support': {
+      id: '/dashboard/support'
+      path: '/support'
+      fullPath: '/dashboard/support'
+      preLoaderRoute: typeof DashboardSupportRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/transactions': {
@@ -941,6 +979,7 @@ interface AdminRouteChildren {
   AdminPushRoute: typeof AdminPushRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminSmsRoute: typeof AdminSmsRoute
+  AdminSupportRoute: typeof AdminSupportRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminWithdrawalsRoute: typeof AdminWithdrawalsRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -955,6 +994,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminPushRoute: AdminPushRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminSmsRoute: AdminSmsRoute,
+  AdminSupportRoute: AdminSupportRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminWithdrawalsRoute: AdminWithdrawalsRoute,
   AdminIndexRoute: AdminIndexRoute,
@@ -968,6 +1008,7 @@ interface DashboardRouteChildren {
   DashboardProfileRoute: typeof DashboardProfileRoute
   DashboardReferRoute: typeof DashboardReferRoute
   DashboardReferralsRoute: typeof DashboardReferralsRoute
+  DashboardSupportRoute: typeof DashboardSupportRoute
   DashboardTransactionsRoute: typeof DashboardTransactionsRoute
   DashboardWalletRoute: typeof DashboardWalletRoute
   DashboardWithdrawRoute: typeof DashboardWithdrawRoute
@@ -982,6 +1023,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardProfileRoute: DashboardProfileRoute,
   DashboardReferRoute: DashboardReferRoute,
   DashboardReferralsRoute: DashboardReferralsRoute,
+  DashboardSupportRoute: DashboardSupportRoute,
   DashboardTransactionsRoute: DashboardTransactionsRoute,
   DashboardWalletRoute: DashboardWalletRoute,
   DashboardWithdrawRoute: DashboardWithdrawRoute,

@@ -245,7 +245,12 @@ function DashboardHome() {
             tone="blue"
           />
           <QuickAction to="/dashboard/refer" label={t("Refer & Earn")} icon={Gift} tone="amber" />
-          <QuickAction to="/contact" label={t("Support")} icon={Headphones} tone="purple" />
+          <QuickAction
+            to="/dashboard/support"
+            label={t("Support")}
+            icon={Headphones}
+            tone="purple"
+          />
         </section>
 
         {/* Money summary */}
