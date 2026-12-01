@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/hooks/useI18n";
 import { AuthTerminalShell, TerminalField } from "@/components/AuthTerminal";
+import { InstallAppButton } from "@/components/InstallAppButton";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -81,6 +82,7 @@ function LoginPage() {
 
   return (
     <AuthTerminalShell>
+      <InstallAppButton />
       <span className="auth-eyebrow">{t("Secure sign in")}</span>
       <h1 className="auth-title">{t("auth.welcomeBack")}</h1>
       <p className="auth-sub">{t("auth.signInSub")}</p>

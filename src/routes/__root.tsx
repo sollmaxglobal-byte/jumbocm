@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -17,8 +18,19 @@ import { ZendeskLoader } from "@/components/ZendeskLoader";
 import { Toaster } from "@/components/ui/sonner";
 import { AnnouncementPopup } from "@/components/AnnouncementPopup";
 import { ForexPreloader } from "@/components/ForexPreloader";
+import { registerAppWorker } from "@/lib/pwa-install";
 
 import appCss from "../styles.css?url";
+
+/**
+ * `beforeinstallprompt` fires once, possibly before React mounts, and can only be
+ * used once — stash it here so the install button can trigger it on demand.
+ */
+const INSTALL_CAPTURE_SCRIPT = [
+  "window.__jumboInstallPrompt=null;",
+  'addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__jumboInstallPrompt=e;dispatchEvent(new Event("jumbo:installready"))});',
+  'addEventListener("appinstalled",function(){window.__jumboInstallPrompt=null;try{localStorage.setItem("jumbocm_app_installed","1")}catch(_){}dispatchEvent(new Event("jumbo:installready"))});',
+].join("");
 
 function NotFoundComponent() {
   const { t } = useI18n();
@@ -135,6 +147,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
       </head>
       <body>
         {children}
@@ -146,6 +159,10 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  // Chrome only offers the install prompt when a service worker with a fetch
+  // handler is active, so register it on every route (login included).
+  useEffect(() => registerAppWorker(), []);
 
   return (
     <QueryClientProvider client={queryClient}>
