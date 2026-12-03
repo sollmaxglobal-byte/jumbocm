@@ -71,9 +71,13 @@ export function useTransactionHistory(
       } else if (item.type === "profit" || item.type === "investment_return") {
         kind = "profit";
         label = label || t("Profit");
+      } else if (item.type === "referral") {
+        kind = "referral";
+        label = label || t("Referral commission");
       } else continue;
       out.push({
         id: item.id,
+        refId: item.id,
         kind,
         amount: Number(item.amount),
         date: item.created_at,
@@ -90,6 +94,7 @@ export function useTransactionHistory(
             : t("Deposit approved");
       out.push({
         id: `pd-${d.id}`,
+        refId: d.id,
         kind: "deposit",
         amount: Number(d.amount),
         date: d.created_at,
@@ -106,6 +111,7 @@ export function useTransactionHistory(
             : t("Withdrawal paid");
       out.push({
         id: `pw-${w.id}`,
+        refId: w.id,
         kind: "withdrawal",
         amount: -Number(w.amount),
         date: w.created_at,

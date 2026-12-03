@@ -1,17 +1,24 @@
+import { useState } from "react";
 import {
   ArrowDownToLine,
   ArrowLeftRight,
   ArrowUpFromLine,
+  ChevronRight,
+  Gift,
   Sparkles,
   TrendingUp,
 } from "lucide-react";
 import { formatDate } from "@/lib/format";
 import { Money } from "@/components/Money";
 import { useI18n } from "@/hooks/useI18n";
+import { TransactionDetailDialog } from "./TransactionDetailDialog";
 
 export type TransactionRow = {
+  /** Unique list key (`pd-<id>`, `pw-<id>` or the transaction id). */
   id: string;
-  kind: "deposit" | "withdrawal" | "profit" | "investment";
+  /** Underlying deposit / withdrawal / transaction record id. */
+  refId: string;
+  kind: "deposit" | "withdrawal" | "profit" | "investment" | "referral";
   amount: number;
   date: string;
   status: string;
@@ -23,6 +30,7 @@ const KIND_STYLE: Record<TransactionRow["kind"], { icon: typeof Sparkles; classN
   withdrawal: { icon: ArrowUpFromLine, className: "bg-warning/10 text-warning" },
   profit: { icon: Sparkles, className: "bg-gold/10 text-gold" },
   investment: { icon: TrendingUp, className: "bg-primary/10 text-primary" },
+  referral: { icon: Gift, className: "bg-primary/10 text-primary" },
 };
 
 const STATUS_STYLE: Record<string, { label: string; className: string }> = {
@@ -51,6 +59,8 @@ export function TransactionLedger({
   emptyLabel: string;
   emptyHint?: string;
 }) {
+  const [selected, setSelected] = useState<TransactionRow | null>(null);
+
   if (!rows.length) {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-card/40 px-6 py-12 text-center">
@@ -64,15 +74,18 @@ export function TransactionLedger({
   }
 
   return (
-    <ul className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-      {rows.map((row) => (
-        <LedgerRow key={row.id} row={row} />
-      ))}
-    </ul>
+    <>
+      <ul className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+        {rows.map((row) => (
+          <LedgerRow key={row.id} row={row} onOpen={() => setSelected(row)} />
+        ))}
+      </ul>
+      <TransactionDetailDialog row={selected} onClose={() => setSelected(null)} />
+    </>
   );
 }
 
-function LedgerRow({ row }: { row: TransactionRow }) {
+function LedgerRow({ row, onOpen }: { row: TransactionRow; onOpen: () => void }) {
   const { t } = useI18n();
   const kind = KIND_STYLE[row.kind];
   const Icon = kind.icon;
@@ -83,38 +96,47 @@ function LedgerRow({ row }: { row: TransactionRow }) {
   const income = row.amount >= 0;
 
   return (
-    <li className="flex items-center gap-3 px-4 py-3.5">
-      <span
-        className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${kind.className}`}
-        aria-hidden
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`${row.label} — ${t("View details")}`}
+        className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
       >
-        <Icon className="h-[18px] w-[18px]" strokeWidth={1.9} />
-      </span>
-
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[13.5px] font-semibold leading-5 text-foreground">
-          {row.label}
-        </p>
-        <p className="mt-0.5 text-[11.5px] font-medium tabular-nums text-muted-foreground">
-          {formatDate(row.date)} · {timeOf(row.date)}
-        </p>
-      </div>
-
-      <div className="flex shrink-0 flex-col items-end gap-1">
         <span
-          className={`text-[14px] leading-5 tabular-nums ${
-            income ? "text-success" : "text-foreground"
-          }`}
+          className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${kind.className}`}
+          aria-hidden
         >
-          {income ? "+" : "−"}
-          <Money value={Math.abs(row.amount)} />
+          <Icon className="h-[18px] w-[18px]" strokeWidth={1.9} />
         </span>
-        <span
-          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${status.className}`}
-        >
-          {t(status.label)}
-        </span>
-      </div>
+
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13.5px] font-semibold leading-5 text-foreground">
+            {row.label}
+          </p>
+          <p className="mt-0.5 text-[11.5px] font-medium tabular-nums text-muted-foreground">
+            {formatDate(row.date)} · {timeOf(row.date)}
+          </p>
+        </div>
+
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <span
+            className={`text-[14px] leading-5 tabular-nums ${
+              income ? "text-success" : "text-foreground"
+            }`}
+          >
+            {income ? "+" : "−"}
+            <Money value={Math.abs(row.amount)} />
+          </span>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${status.className}`}
+          >
+            {t(status.label)}
+          </span>
+        </div>
+
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50" aria-hidden />
+      </button>
     </li>
   );
 }
