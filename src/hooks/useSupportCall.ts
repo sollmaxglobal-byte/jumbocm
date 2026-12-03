@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { notifySupportCall } from "@/lib/support.functions";
+import { startRingtone, stopRingtone } from "@/lib/sounds";
 
 export type CallState = "idle" | "calling" | "incoming" | "connected";
 
@@ -59,6 +60,7 @@ export function useSupportCall({
     startedAt.current ? Math.round((Date.now() - startedAt.current) / 1000) : 0;
 
   const teardown = useCallback(() => {
+    stopRingtone();
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     if (audioRef.current) audioRef.current.srcObject = null;
@@ -179,6 +181,13 @@ export function useSupportCall({
   }, [conversationId, handleSignal]);
 
   useEffect(() => () => teardown(), [teardown]);
+
+  // Ring the moment a call arrives, and ring back while we wait for an answer.
+  useEffect(() => {
+    if (state === "incoming") startRingtone("incoming");
+    else if (state === "calling") startRingtone("outgoing");
+    else stopRingtone();
+  }, [state]);
 
   const startCall = useCallback(async () => {
     if (!conversationId || stateRef.current !== "idle") return;

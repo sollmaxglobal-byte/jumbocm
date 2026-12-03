@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Mic, Paperclip, Send, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
 export function SupportComposer({
@@ -91,7 +92,7 @@ export function SupportComposer({
       setSeconds(0);
       timer.current = setInterval(() => setSeconds((value) => value + 1), 1000);
     } catch {
-      /* microphone permission denied — the button simply does nothing */
+      toast.error("Microphone access is needed to record a voice message");
     }
   };
 
@@ -132,7 +133,7 @@ export function SupportComposer({
   return (
     <form
       onSubmit={sendText}
-      className="flex items-end gap-2 border-t border-border bg-card px-2 py-2"
+      className="flex items-end gap-2 border-t border-border bg-[#F0F2F5] px-2 py-2"
     >
       <input ref={fileInput} type="file" hidden onChange={pickFile} />
       <Button
@@ -156,7 +157,7 @@ export function SupportComposer({
         }}
         rows={1}
         placeholder="Write a message…"
-        className="max-h-28 min-h-10 flex-1 resize-none rounded-2xl border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        className="max-h-28 min-h-10 flex-1 resize-none rounded-3xl border border-transparent bg-white px-4 py-2.5 text-sm text-[#111B21] outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
       />
       {text.trim() ? (
         <Button type="submit" size="icon" aria-label="Send message" disabled={busy}>

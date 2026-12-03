@@ -62,11 +62,18 @@ export const notifySupportMessage = createServerFn({ method: "POST" })
     const text = preview(message.kind as string, message.body as string);
 
     if (message.sender_role === "admin") {
+      // Same shape as a WhatsApp message alert: the contact name, the message
+      // text, one notification per chat that replaces the previous one.
       const result = await deliverToUser(conversation.user_id as string, {
         title: "JumboCM Support",
         body: text,
         url: "/dashboard/support",
         tag: `support-${message.conversation_id}`,
+        icon: "/jumbocm-app-icon-192.png",
+        renotify: true,
+        timestamp: Date.now(),
+        conversationId: message.conversation_id as string,
+        kind: "message",
       });
       return { sent: result.sent };
     }
@@ -76,13 +83,25 @@ export const notifySupportMessage = createServerFn({ method: "POST" })
       .select("user_id")
       .eq("role", "admin");
 
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("full_name")
+      .eq("id", conversation.user_id)
+      .maybeSingle();
+    const customer = ((profile?.full_name as string | null) ?? "").trim() || "Customer";
+
     let sent = 0;
     for (const admin of adminIds(admins)) {
       const result = await deliverToUser(admin, {
-        title: "New support message",
+        title: customer,
         body: text,
         url: "/admin/support",
         tag: `support-${message.conversation_id}`,
+        icon: "/jumbocm-app-icon-192.png",
+        renotify: true,
+        timestamp: Date.now(),
+        conversationId: message.conversation_id as string,
+        kind: "message",
       });
       sent += result.sent;
     }
@@ -114,10 +133,17 @@ export const notifySupportCall = createServerFn({ method: "POST" })
         .eq("role", "admin");
       if (!adminIds(admins).includes(context.userId)) throw new Error("Forbidden");
       const result = await deliverToUser(conversation.user_id as string, {
-        title: "Incoming support call",
-        body: "JumboCM Support is calling you",
+        title: "JumboCM Support",
+        body: "Incoming voice call…",
         url: "/dashboard/support",
         tag: `support-call-${data.conversationId}`,
+        icon: "/jumbocm-app-icon-192.png",
+        renotify: true,
+        requireInteraction: true,
+        vibrate: [400, 200, 400, 200, 400],
+        timestamp: Date.now(),
+        conversationId: data.conversationId,
+        kind: "call",
       });
       sent = result.sent;
     } else {
@@ -127,10 +153,17 @@ export const notifySupportCall = createServerFn({ method: "POST" })
         .eq("role", "admin");
       for (const admin of adminIds(admins)) {
         const result = await deliverToUser(admin, {
-          title: "Incoming support call",
-          body: "A customer is calling support",
+          title: "Customer",
+          body: "Incoming voice call…",
           url: "/admin/support",
           tag: `support-call-${data.conversationId}`,
+          icon: "/jumbocm-app-icon-192.png",
+          renotify: true,
+          requireInteraction: true,
+          vibrate: [400, 200, 400, 200, 400],
+          timestamp: Date.now(),
+          conversationId: data.conversationId,
+          kind: "call",
         });
         sent += result.sent;
       }

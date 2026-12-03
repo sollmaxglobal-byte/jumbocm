@@ -9,6 +9,7 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import { PushSetup } from "@/components/PushSetup";
 import { AppInstallPrompt } from "@/components/AppInstallPrompt";
 import { DashboardBottomNav } from "@/components/DashboardBottomNav";
+import { SupportInboxBanner } from "@/components/support/SupportInboxBanner";
 import { isStandalone } from "@/lib/push-client";
 
 export const Route = createFileRoute("/dashboard")({
@@ -57,6 +58,7 @@ function DashboardLayout() {
     return (
       <div className="app-shell min-h-screen bg-[#0A0B0D]">
         <Outlet />
+        <SupportInboxBanner />
         <PushSetup />
         <AppInstallPrompt />
       </div>
@@ -120,6 +122,7 @@ function DashboardLayout() {
 
       {/* Shared app navigation — hidden during the deposit flow */}
       {!path.startsWith("/dashboard/deposit") && <DashboardBottomNav className="md:hidden" />}
+      <SupportInboxBanner />
       <PushSetup />
     </div>
   );
