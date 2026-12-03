@@ -19,7 +19,7 @@ export const Route = createFileRoute("/dashboard/support")({
 function SupportPage() {
   const { conversationId, unavailable } = useSupportUnread();
 
-  if (unavailable) {
+  if (unavailable && !conversationId) {
     return (
       <div className="mx-auto max-w-md rounded-3xl border border-border bg-card p-6 text-center">
         <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-primary/12 text-primary">

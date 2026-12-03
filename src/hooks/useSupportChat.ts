@@ -185,6 +185,7 @@ export function useSupportUnread() {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [count, setCount] = useState(0);
   const [unavailable, setUnavailable] = useState(false);
+  const opened = useRef<string | null>(null);
 
   useEffect(() => {
     if (!user) {
@@ -206,9 +207,21 @@ export function useSupportUnread() {
     };
 
     void (async () => {
+      // A transient failure must never hide a conversation that is already open.
+      const openConversation = async () => {
+        try {
+          return (await ensureSupportConversation()).id;
+        } catch {
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          return (await ensureSupportConversation()).id;
+        }
+      };
+
       try {
-        const { id } = await ensureSupportConversation();
+        const id = opened.current ?? (await openConversation());
         if (cancelled) return;
+        opened.current = id;
+        setUnavailable(false);
         setConversationId(id);
         await countUnread(id);
         channel = supabase
@@ -228,7 +241,8 @@ export function useSupportUnread() {
         timer = setInterval(() => void countUnread(id), 25000);
       } catch {
         // The chat tables are not in the database yet: the badge stays empty.
-        if (!cancelled) setUnavailable(true);
+        // Once a conversation is open, a later failure must not close it.
+        if (!cancelled && !opened.current) setUnavailable(true);
       }
     })();
 
