@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { Copy, Gift, ReceiptText, Sparkles, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { Money } from "@/components/Money";
 import { formatDate, txRef } from "@/lib/format";
 import { useI18n } from "@/hooks/useI18n";
@@ -289,14 +287,6 @@ export function TransactionDetailDialog({
           </dl>
         </div>
 
-        {(row.kind === "deposit" || row.kind === "withdrawal") && (
-          <Button asChild variant="outline" className="w-full">
-            <Link to="/dashboard/receipt/$kind/$id" params={{ kind: row.kind, id: row.refId }}>
-              <ReceiptText className="mr-2 h-4 w-4" />
-              {fr ? "Voir le reçu complet" : "View full receipt"}
-            </Link>
-          </Button>
-        )}
       </DialogContent>
     </Dialog>
   );
