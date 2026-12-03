@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Mic, Paperclip, Send, Trash2 } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { describeMicError, micPermissionState } from "@/lib/mic-permission";
+import { describeMicError } from "@/lib/mic-permission";
 import { MicPermissionDialog } from "./MicPermissionDialog";
 
 export function SupportComposer({
@@ -107,24 +106,28 @@ export function SupportComposer({
     timer.current = setInterval(() => setSeconds((value) => value + 1), 1000);
   };
 
-  /** Mic button: record straight away when already allowed, else ask first. */
+  /**
+   * Mic button: ask the browser for the microphone straight away so its own
+   * permission prompt opens, the way a native app asks. Only a browser that
+   * refuses without prompting (an already-blocked permission) gets an
+   * explanation of how to allow it.
+   */
   const startRecording = async () => {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setPermissionError("Voice messages need a supported browser opened over HTTPS.");
       setPermissionOpen(true);
       return;
     }
-    const status = await micPermissionState();
-    if (status === "granted") {
-      try {
-        await beginRecording();
-      } catch (error) {
-        toast.error(describeMicError(error));
-      }
-      return;
+    setAsking(true);
+    try {
+      await beginRecording();
+      setPermissionError(null);
+    } catch (error) {
+      setPermissionError(describeMicError(error));
+      setPermissionOpen(true);
+    } finally {
+      setAsking(false);
     }
-    setPermissionError(null);
-    setPermissionOpen(true);
   };
 
   /** "Allow" in the prompt: the browser asks the user, then we start recording. */
@@ -222,11 +225,15 @@ export function SupportComposer({
           type="button"
           size="icon"
           aria-label="Record a voice message"
-          disabled={busy}
+          disabled={busy || asking}
           className="h-10 w-10 shrink-0 bg-[#00FF88] text-[#04120B] hover:bg-[#00E67A]"
           onClick={startRecording}
         >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mic className="h-4 w-4" />}
+          {busy || asking ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Mic className="h-4 w-4" />
+          )}
         </Button>
       )}
 

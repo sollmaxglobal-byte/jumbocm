@@ -23,7 +23,9 @@ function withSecurityHeaders(response: Response): Response {
   headers.set("x-content-type-options", "nosniff");
   headers.set("referrer-policy", "strict-origin-when-cross-origin");
   headers.set("strict-transport-security", "max-age=63072000");
-  headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
+  // Microphone must stay available to this origin, otherwise getUserMedia()
+  // rejects without ever showing the browser's permission prompt.
+  headers.set("permissions-policy", "camera=(), microphone=(self), geolocation=()");
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
