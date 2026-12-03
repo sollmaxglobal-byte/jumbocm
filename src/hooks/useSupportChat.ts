@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { ensureSupportConversation, notifySupportMessage } from "@/lib/support.functions";
+import { playMessageSound } from "@/lib/sounds";
 
 export type SupportRole = "user" | "admin";
 export type SupportKind = "text" | "file" | "voice" | "call";
@@ -86,7 +87,12 @@ export function useSupportThread(conversationId: string | null, role: SupportRol
           filter: `conversation_id=eq.${conversationId}`,
         },
         (payload) => {
-          if (payload.eventType === "INSERT" || payload.eventType === "UPDATE") {
+          if (payload.eventType === "INSERT") {
+            const row = payload.new as unknown as SupportMessage;
+            // A chime for the other side's message, never for our own echo.
+            if (row.sender_role !== role && !seen.current.has(row.id)) playMessageSound();
+            upsert(row);
+          } else if (payload.eventType === "UPDATE") {
             upsert(payload.new as unknown as SupportMessage);
           }
         },
