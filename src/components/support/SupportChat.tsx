@@ -4,6 +4,7 @@ import { Check, CheckCheck, Headphones, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSupportCall } from "@/hooks/useSupportCall";
 import { useSupportThread, type SupportMessage, type SupportRole } from "@/hooks/useSupportChat";
+import { useSupportPresence } from "@/hooks/useSupportPresence";
 import { SupportAttachment } from "./SupportAttachment";
 import { SupportCallOverlay } from "./SupportCallOverlay";
 import { SupportComposer } from "./SupportComposer";
@@ -21,6 +22,23 @@ function dayLabel(date: Date) {
   if (isToday(date)) return "Today";
   if (isYesterday(date)) return "Yesterday";
   return format(date, "d MMM yyyy");
+}
+
+/** "Online" while the other side is here, then when they were last seen. */
+function presenceLabel(online: boolean, lastSeenAt: string | null) {
+  if (online) return "Online";
+  if (!lastSeenAt) return "Offline";
+  const seen = new Date(lastSeenAt);
+  const minutes = Math.floor((Date.now() - seen.getTime()) / 60_000);
+  if (!isFinite(minutes) || minutes < 0) return "Offline";
+  if (minutes < 1) return "Last seen just now";
+  if (minutes < 60) return `Last seen ${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Last seen ${hours} h ago`;
+  if (hours < 48) return "Last seen yesterday";
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `Last seen ${days} days ago`;
+  return `Last seen ${format(seen, "d MMM yyyy")}`;
 }
 
 function Bubble({ message, role }: { message: SupportMessage; role: SupportRole }) {
@@ -68,17 +86,20 @@ export function SupportChat({
   role,
   conversationId,
   peerName,
-  subtitle = "online",
+  peerUserId = null,
   className = "support-chat-frame",
 }: {
   role: SupportRole;
   conversationId: string | null;
   peerName: string;
-  subtitle?: string;
+  /** The customer's user id (admin view) — null on the customer side, which watches the team. */
+  peerUserId?: string | null;
   className?: string;
 }) {
   const { messages, loading, error, sendText, sendAttachment, logCall, markRead } =
     useSupportThread(conversationId, role);
+  const presence = useSupportPresence(role, peerUserId);
+  const status = presenceLabel(presence.online, presence.lastSeenAt);
   const call = useSupportCall({ conversationId, onLog: logCall });
   const scroll = useRef<HTMLDivElement | null>(null);
   const readFlag = role === "user" ? "read_by_user" : "read_by_admin";
@@ -103,11 +124,21 @@ export function SupportChat({
       <header className="flex items-center gap-3 border-b border-white/[0.06] bg-[#111318] px-3 py-2.5 md:px-4">
         <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#00FF88] to-[#00B36B] text-[#04120B]">
           <Headphones className="h-5 w-5" />
-          <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#111318] bg-[#00FF88]" />
+          <span
+            className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#111318] ${
+              presence.online ? "bg-[#00FF88]" : "bg-[#6F7783]"
+            }`}
+          />
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-semibold text-[#F2F5F7]">{peerName}</p>
-          <p className="truncate text-[11px] font-medium text-[#00FF88]/80">{subtitle}</p>
+          <p
+            className={`truncate text-[11px] font-medium ${
+              presence.online ? "text-[#00FF88]/80" : "text-[#9AA3AE]"
+            }`}
+          >
+            {status}
+          </p>
         </div>
         <Button
           type="button"
@@ -167,6 +198,11 @@ export function SupportChat({
             name: `voice-${Date.now()}.${blob.type.includes("mp4") ? "m4a" : "webm"}`,
             durationSeconds: seconds,
           })
+        }
+        onShareLocation={(latitude, longitude) =>
+          sendText(
+            `📍 My location: https://www.google.com/maps?q=${latitude.toFixed(5)},${longitude.toFixed(5)}`,
+          )
         }
       />
 

@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, Link, useNavigate, useRouterState } from "@tan
 import { useEffect, useState } from "react";
 import { Home, TrendingUp, Wallet, User } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useAppPresence } from "@/hooks/useAppPresence";
 import { useI18n } from "@/hooks/useI18n";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -27,6 +28,7 @@ const NAV: NavItem[] = [
 
 function DashboardLayout() {
   const { user, loading, isAdmin } = useAuth();
+  useAppPresence(isAdmin ? "admin" : "user");
   const { t } = useI18n();
   const nav = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });

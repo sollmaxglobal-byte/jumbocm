@@ -112,6 +112,86 @@ export const sendPushNotification = createServerFn({ method: "POST" })
     };
   });
 
+/** Admin panel: every user whose device is registered for notifications (PWA or browser). */
+export const listPushInstalls = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { assertAdmin } = await import("@/lib/push.server");
+    await assertAdmin(context as never);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: devices, error } = await supabaseAdmin
+      .from("push_subscriptions")
+      .select("user_id,endpoint,user_agent,created_at,updated_at")
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+
+    const byUser = new Map<
+      string,
+      { devices: number; installedAt: string; lastActiveAt: string; platform: string }
+    >();
+    for (const row of devices ?? []) {
+      const userId = row.user_id as string;
+      const created = row.created_at as string;
+      const updated = (row.updated_at as string) ?? created;
+      const current = byUser.get(userId);
+      if (!current) {
+        byUser.set(userId, {
+          devices: 1,
+          installedAt: created,
+          lastActiveAt: updated,
+          platform: deviceLabel(row.endpoint as string, row.user_agent as string | null),
+        });
+        continue;
+      }
+      current.devices += 1;
+      if (created < current.installedAt) current.installedAt = created;
+      if (updated > current.lastActiveAt) current.lastActiveAt = updated;
+    }
+
+    const ids = [...byUser.keys()];
+    const profiles = new Map<string, { full_name: string | null; phone: string | null }>();
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data } = await supabaseAdmin
+        .from("profiles")
+        .select("id,full_name,phone")
+        .in("id", ids.slice(i, i + 200));
+      for (const profile of data ?? []) {
+        profiles.set(profile.id as string, {
+          full_name: profile.full_name as string | null,
+          phone: profile.phone as string | null,
+        });
+      }
+    }
+
+    const users = ids
+      .map((id) => {
+        const info = byUser.get(id)!;
+        const profile = profiles.get(id);
+        return {
+          userId: id,
+          name: (profile?.full_name ?? "").trim() || profile?.phone || "Customer",
+          phone: profile?.phone ?? null,
+          ...info,
+        };
+      })
+      .sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt));
+
+    return { users, total: users.length, devices: devices?.length ?? 0 };
+  });
+
+/** "iOS · app" / "Android · browser" for the install list. */
+function deviceLabel(endpoint: string, userAgent: string | null) {
+  const ua = userAgent ?? "";
+  const os = /iPhone|iPad|iPod/i.test(ua)
+    ? "iOS"
+    : /Android/i.test(ua)
+      ? "Android"
+      : "Desktop";
+  const channel = endpoint.startsWith("https://") ? "browser" : "app";
+  return `${os} · ${channel}`;
+}
+
 /** Notifies a single customer (used by deposit/withdrawal review actions). */
 export const sendPushToUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

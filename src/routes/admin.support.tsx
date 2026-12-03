@@ -147,7 +147,7 @@ function AdminSupport() {
                 role="admin"
                 conversationId={active.id}
                 peerName={active.name}
-                subtitle="Customer"
+                peerUserId={active.user_id}
                 className="h-[calc(100dvh-13.5rem)] md:h-[calc(100dvh-11.5rem)]"
               />
             </div>
