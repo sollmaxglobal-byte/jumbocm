@@ -11,9 +11,9 @@ import { SupportComposer } from "./SupportComposer";
 /** Sent / read ticks, exactly like a messaging app. */
 function Ticks({ read }: { read: boolean }) {
   return read ? (
-    <CheckCheck className="h-3.5 w-3.5 shrink-0 text-[#53BDEB]" aria-label="Read" />
+    <CheckCheck className="h-3.5 w-3.5 shrink-0 text-[#00FF88]" aria-label="Read" />
   ) : (
-    <Check className="h-3.5 w-3.5 shrink-0 text-[#667781]" aria-label="Sent" />
+    <Check className="h-3.5 w-3.5 shrink-0 text-white/35" aria-label="Sent" />
   );
 }
 
@@ -30,10 +30,10 @@ function Bubble({ message, role }: { message: SupportMessage; role: SupportRole 
   return (
     <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
       <div
-        className={`relative max-w-[85%] rounded-2xl px-2.5 py-2 text-[13.5px] leading-snug shadow-sm ${
+        className={`relative max-w-[85%] rounded-2xl border px-3 py-2 text-[13.5px] leading-snug shadow-[0_1px_2px_rgba(0,0,0,0.35)] md:max-w-[75%] ${
           mine
-            ? "rounded-tr-[4px] bg-[#D9FDD3] text-[#111B21]"
-            : "rounded-tl-[4px] bg-white text-[#111B21]"
+            ? "rounded-tr-[4px] border-[#00FF88]/15 bg-[#0F3D2E] text-[#E8FFF4]"
+            : "rounded-tl-[4px] border-white/[0.05] bg-[#1A1E24] text-[#E9EDF0]"
         }`}
       >
         {message.kind === "call" ? (
@@ -55,7 +55,7 @@ function Bubble({ message, role }: { message: SupportMessage; role: SupportRole 
         ) : (
           <p className="whitespace-pre-wrap break-words">{message.body}</p>
         )}
-        <span className="mt-0.5 flex items-center justify-end gap-1 text-[10.5px] text-[#667781]">
+        <span className="mt-1 flex items-center justify-end gap-1 text-[10.5px] text-white/40">
           {format(new Date(message.created_at), "HH:mm")}
           {mine ? <Ticks read={read} /> : null}
         </span>
@@ -69,23 +69,27 @@ export function SupportChat({
   conversationId,
   peerName,
   subtitle = "online",
+  className = "support-chat-frame",
 }: {
   role: SupportRole;
   conversationId: string | null;
   peerName: string;
   subtitle?: string;
+  className?: string;
 }) {
   const { messages, loading, error, sendText, sendAttachment, logCall, markRead } =
     useSupportThread(conversationId, role);
   const call = useSupportCall({ conversationId, onLog: logCall });
-  const bottom = useRef<HTMLDivElement | null>(null);
+  const scroll = useRef<HTMLDivElement | null>(null);
   const readFlag = role === "user" ? "read_by_user" : "read_by_admin";
   const unread = messages.filter(
     (message) => message.sender_role !== role && message[readFlag] === false,
   ).length;
 
+  // Scroll only the thread, never the page underneath it.
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "end" });
+    const node = scroll.current;
+    if (node) node.scrollTop = node.scrollHeight;
   }, [messages.length]);
 
   useEffect(() => {
@@ -93,22 +97,24 @@ export function SupportChat({
   }, [unread, markRead]);
 
   return (
-    <div className="flex h-[calc(100dvh-9.5rem)] flex-col overflow-hidden rounded-3xl border border-border bg-card md:h-[calc(100dvh-10.5rem)]">
-      <header className="flex items-center gap-3 border-b border-border bg-card px-3 py-2.5">
-        <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#25D366] text-white">
+    <div
+      className={`flex flex-col overflow-hidden rounded-3xl border border-white/[0.07] bg-[#0B0C0E] shadow-[0_18px_50px_-20px_rgba(0,0,0,0.8)] ${className}`}
+    >
+      <header className="flex items-center gap-3 border-b border-white/[0.06] bg-[#111318] px-3 py-2.5 md:px-4">
+        <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#00FF88] to-[#00B36B] text-[#04120B]">
           <Headphones className="h-5 w-5" />
-          <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card bg-[#25D366]" />
+          <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#111318] bg-[#00FF88]" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-foreground">{peerName}</p>
-          <p className="truncate text-[11px] text-[#25D366]">{subtitle}</p>
+          <p className="truncate text-[15px] font-semibold text-[#F2F5F7]">{peerName}</p>
+          <p className="truncate text-[11px] font-medium text-[#00FF88]/80">{subtitle}</p>
         </div>
         <Button
           type="button"
           size="icon"
-          variant="secondary"
           aria-label="Start voice call"
           disabled={!conversationId || call.state !== "idle"}
+          className="h-10 w-10 rounded-full border border-white/10 bg-white/[0.06] text-[#E9EDF0] hover:bg-white/10"
           onClick={() => void call.startCall()}
         >
           <Phone className="h-4 w-4" />
@@ -116,19 +122,19 @@ export function SupportChat({
       </header>
 
       <div
-        className="flex-1 space-y-1.5 overflow-y-auto bg-[#EFEAE2] px-3 py-4"
+        ref={scroll}
+        className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain bg-[#0B0C0E] px-3 py-4"
         style={{
-          backgroundImage:
-            "radial-gradient(rgba(17,27,33,0.045) 1px, transparent 1px)",
+          backgroundImage: "radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px)",
           backgroundSize: "18px 18px",
         }}
       >
         {loading ? (
-          <p className="py-10 text-center text-sm text-[#667781]">Loading messages…</p>
+          <p className="py-10 text-center text-sm text-[#9AA3AE]">Loading messages…</p>
         ) : error ? (
-          <p className="py-10 text-center text-sm text-destructive">{error}</p>
+          <p className="py-10 text-center text-sm text-red-400">{error}</p>
         ) : messages.length === 0 ? (
-          <div className="mx-auto mt-6 max-w-[16rem] rounded-xl bg-[#FFF3C7] px-3 py-2 text-center text-xs text-[#54656F] shadow-sm">
+          <div className="mx-auto mt-6 max-w-[17rem] rounded-xl bg-[#171A1F] px-3 py-2 text-center text-xs text-[#9AA3AE] ring-1 ring-white/[0.06]">
             Say hello — a member of our team will reply here.
           </div>
         ) : (
@@ -140,7 +146,7 @@ export function SupportChat({
               <div key={message.id} className="space-y-1.5">
                 {newDay ? (
                   <div className="flex justify-center py-1.5">
-                    <span className="rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-medium text-[#54656F] shadow-sm">
+                    <span className="rounded-lg bg-[#171A1F] px-2.5 py-1 text-[11px] font-medium text-[#9AA3AE] ring-1 ring-white/[0.06]">
                       {dayLabel(date)}
                     </span>
                   </div>
@@ -150,7 +156,6 @@ export function SupportChat({
             );
           })
         )}
-        <div ref={bottom} />
       </div>
 
       <SupportComposer
