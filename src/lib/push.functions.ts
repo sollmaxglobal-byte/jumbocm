@@ -1,21 +1,27 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-type DeviceInput = { token: string; platform?: string; userAgent?: string };
+type DeviceInput = {
+  endpoint: string;
+  p256dh?: string;
+  auth?: string;
+  platform?: string;
+  userAgent?: string;
+};
 
-/** Stores (or refreshes) this device's FCM token for the signed-in user. */
+/** Stores (or refreshes) this device for the signed-in user: FCM token or browser endpoint. */
 export const registerPushDevice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: DeviceInput) => data)
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    // push_subscriptions.endpoint is the unique per-device key; FCM tokens live there.
+    // push_subscriptions.endpoint is the unique per-device key.
     const { error } = await supabaseAdmin.from("push_subscriptions").upsert(
       {
         user_id: context.userId,
-        endpoint: data.token,
-        p256dh: data.platform ?? "",
-        auth: "",
+        endpoint: data.endpoint,
+        p256dh: data.p256dh ?? data.platform ?? "",
+        auth: data.auth ?? "",
         user_agent: data.userAgent ?? null,
       },
       { onConflict: "endpoint" },
@@ -24,15 +30,24 @@ export const registerPushDevice = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** What this deployment can deliver: Firebase tokens, browser web push, or both. */
+export const getPushConfig = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    const { fcmConfigured } = await import("@/lib/fcm.server");
+    const { webPushPublicKey } = await import("@/lib/webpush.server");
+    return { fcm: fcmConfigured(), webPushKey: await webPushPublicKey() };
+  });
+
 export const unregisterPushDevice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { token: string }) => data)
+  .validator((data: { endpoint: string }) => data)
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin
       .from("push_subscriptions")
       .delete()
-      .eq("endpoint", data.token)
+      .eq("endpoint", data.endpoint)
       .eq("user_id", context.userId);
     return { ok: true };
   });
@@ -48,10 +63,11 @@ export const getPushAudienceStats = createServerFn({ method: "GET" })
     const audiences = await Promise.all(
       AUDIENCES.map(async (audience) => {
         const targets = await audienceTargets(audience.value);
-        return { ...audience, devices: targets.tokens.length, users: targets.users };
+        return { ...audience, devices: targets.targets.length, users: targets.users };
       }),
     );
-    return { configured: fcmConfigured(), audiences };
+    const { webPushPublicKey } = await import("@/lib/webpush.server");
+    return { configured: fcmConfigured() || Boolean(await webPushPublicKey()), audiences };
   });
 
 /** Admin composer: sends one notification to a user group. */
@@ -59,7 +75,7 @@ export const sendPushNotification = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: { title: string; body: string; url?: string; audience: string }) => data)
   .handler(async ({ data, context }) => {
-    const { assertAdmin, audienceTargets, deliverToTokens, AUDIENCES } = await import(
+    const { assertAdmin, audienceTargets, deliverToTargets, AUDIENCES } = await import(
       "@/lib/push.server"
     );
     await assertAdmin(context as never);
@@ -68,11 +84,11 @@ export const sendPushNotification = createServerFn({ method: "POST" })
     if (!audience) throw new Error("Unknown audience");
 
     const targets = await audienceTargets(audience.value);
-    if (!targets.tokens.length) {
+    if (!targets.targets.length) {
       throw new Error("No devices in this group have notifications enabled yet");
     }
 
-    const result = await deliverToTokens(targets.tokens, {
+    const result = await deliverToTargets(targets.targets, {
       title: data.title,
       body: data.body,
       url: data.url || "/dashboard",
@@ -91,7 +107,7 @@ export const sendPushNotification = createServerFn({ method: "POST" })
     return {
       sent: result.sent,
       failed: result.failed,
-      devices: targets.tokens.length,
+      devices: targets.targets.length,
       users: targets.users,
     };
   });

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { format } from "date-fns";
-import { Headphones, Phone } from "lucide-react";
+import { format, isSameDay, isToday, isYesterday } from "date-fns";
+import { Check, CheckCheck, Headphones, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSupportCall } from "@/hooks/useSupportCall";
 import { useSupportThread, type SupportMessage, type SupportRole } from "@/hooks/useSupportChat";
@@ -8,14 +8,32 @@ import { SupportAttachment } from "./SupportAttachment";
 import { SupportCallOverlay } from "./SupportCallOverlay";
 import { SupportComposer } from "./SupportComposer";
 
+/** Sent / read ticks, exactly like a messaging app. */
+function Ticks({ read }: { read: boolean }) {
+  return read ? (
+    <CheckCheck className="h-3.5 w-3.5 shrink-0 text-[#53BDEB]" aria-label="Read" />
+  ) : (
+    <Check className="h-3.5 w-3.5 shrink-0 text-[#667781]" aria-label="Sent" />
+  );
+}
+
+function dayLabel(date: Date) {
+  if (isToday(date)) return "Today";
+  if (isYesterday(date)) return "Yesterday";
+  return format(date, "d MMM yyyy");
+}
+
 function Bubble({ message, role }: { message: SupportMessage; role: SupportRole }) {
   const mine = message.sender_role === role;
+  const read = role === "user" ? message.read_by_admin : message.read_by_user;
 
   return (
     <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
       <div
-        className={`max-w-[82%] rounded-2xl px-3 py-2 text-sm shadow-sm ${
-          mine ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+        className={`relative max-w-[85%] rounded-2xl px-2.5 py-2 text-[13.5px] leading-snug shadow-sm ${
+          mine
+            ? "rounded-tr-[4px] bg-[#D9FDD3] text-[#111B21]"
+            : "rounded-tl-[4px] bg-white text-[#111B21]"
         }`}
       >
         {message.kind === "call" ? (
@@ -37,8 +55,9 @@ function Bubble({ message, role }: { message: SupportMessage; role: SupportRole 
         ) : (
           <p className="whitespace-pre-wrap break-words">{message.body}</p>
         )}
-        <span className="mt-1 block text-right text-[10px] opacity-70">
+        <span className="mt-0.5 flex items-center justify-end gap-1 text-[10.5px] text-[#667781]">
           {format(new Date(message.created_at), "HH:mm")}
+          {mine ? <Ticks read={read} /> : null}
         </span>
       </div>
     </div>
@@ -49,7 +68,7 @@ export function SupportChat({
   role,
   conversationId,
   peerName,
-  subtitle = "Usually replies in a few minutes",
+  subtitle = "online",
 }: {
   role: SupportRole;
   conversationId: string | null;
@@ -75,13 +94,14 @@ export function SupportChat({
 
   return (
     <div className="flex h-[calc(100dvh-9.5rem)] flex-col overflow-hidden rounded-3xl border border-border bg-card md:h-[calc(100dvh-10.5rem)]">
-      <header className="flex items-center gap-3 border-b border-border bg-card px-3 py-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/12 text-primary">
+      <header className="flex items-center gap-3 border-b border-border bg-card px-3 py-2.5">
+        <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#25D366] text-white">
           <Headphones className="h-5 w-5" />
+          <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card bg-[#25D366]" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-foreground">{peerName}</p>
-          <p className="truncate text-[11px] text-muted-foreground">{subtitle}</p>
+          <p className="truncate text-[11px] text-[#25D366]">{subtitle}</p>
         </div>
         <Button
           type="button"
@@ -95,17 +115,40 @@ export function SupportChat({
         </Button>
       </header>
 
-      <div className="flex-1 space-y-2 overflow-y-auto bg-background/60 px-3 py-4">
+      <div
+        className="flex-1 space-y-1.5 overflow-y-auto bg-[#EFEAE2] px-3 py-4"
+        style={{
+          backgroundImage:
+            "radial-gradient(rgba(17,27,33,0.045) 1px, transparent 1px)",
+          backgroundSize: "18px 18px",
+        }}
+      >
         {loading ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">Loading messages…</p>
+          <p className="py-10 text-center text-sm text-[#667781]">Loading messages…</p>
         ) : error ? (
           <p className="py-10 text-center text-sm text-destructive">{error}</p>
         ) : messages.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">
+          <div className="mx-auto mt-6 max-w-[16rem] rounded-xl bg-[#FFF3C7] px-3 py-2 text-center text-xs text-[#54656F] shadow-sm">
             Say hello — a member of our team will reply here.
-          </p>
+          </div>
         ) : (
-          messages.map((message) => <Bubble key={message.id} message={message} role={role} />)
+          messages.map((message, index) => {
+            const date = new Date(message.created_at);
+            const previous = index > 0 ? new Date(messages[index - 1].created_at) : null;
+            const newDay = !previous || !isSameDay(previous, date);
+            return (
+              <div key={message.id} className="space-y-1.5">
+                {newDay ? (
+                  <div className="flex justify-center py-1.5">
+                    <span className="rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-medium text-[#54656F] shadow-sm">
+                      {dayLabel(date)}
+                    </span>
+                  </div>
+                ) : null}
+                <Bubble message={message} role={role} />
+              </div>
+            );
+          })
         )}
         <div ref={bottom} />
       </div>

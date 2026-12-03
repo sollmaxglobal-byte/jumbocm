@@ -1,7 +1,19 @@
 // Server-only Firebase Cloud Messaging (HTTP v1) sender.
 // Never imported by client code: it reads the Firebase service account.
 
-export type FcmPayload = { title: string; body: string; url?: string; tag?: string };
+export type FcmPayload = {
+  title: string;
+  body: string;
+  url?: string;
+  tag?: string;
+  icon?: string;
+  renotify?: boolean;
+  timestamp?: number;
+  requireInteraction?: boolean;
+  vibrate?: number[];
+  conversationId?: string;
+  kind?: string;
+};
 
 type ServiceAccount = { projectId: string; clientEmail: string; privateKey: string };
 
@@ -130,6 +142,13 @@ export async function sendFcm(tokens: string[], message: FcmPayload): Promise<Fc
   const data: Record<string, string> = { title: message.title, body: message.body };
   if (message.url) data["url"] = message.url;
   if (message.tag) data["tag"] = message.tag;
+  if (message.icon) data["icon"] = message.icon;
+  if (message.renotify) data["renotify"] = "1";
+  if (message.timestamp) data["timestamp"] = String(message.timestamp);
+  if (message.requireInteraction) data["requireInteraction"] = "1";
+  if (message.vibrate?.length) data["vibrate"] = message.vibrate.join(",");
+  if (message.conversationId) data["conversationId"] = message.conversationId;
+  if (message.kind) data["kind"] = message.kind;
 
   const result: FcmResult = { sent: 0, failed: 0, invalidTokens: [], errors: [] };
 

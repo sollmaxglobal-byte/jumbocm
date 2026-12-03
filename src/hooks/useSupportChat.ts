@@ -225,7 +225,7 @@ export function useSupportUnread() {
         setConversationId(id);
         await countUnread(id);
         channel = supabase
-          .channel(`support-unread-${id}`)
+          .channel(`support-unread-${id}-${Math.random().toString(36).slice(2, 8)}`)
           .on(
             "postgres_changes",
             {

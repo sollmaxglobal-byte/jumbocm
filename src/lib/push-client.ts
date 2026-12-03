@@ -1,4 +1,4 @@
-import { registerPushDevice, unregisterPushDevice } from "./push.functions";
+import { getPushConfig, registerPushDevice, unregisterPushDevice } from "./push.functions";
 
 const TOKEN_KEY = "jumbocm_fcm_token";
 const INSTALLED_KEY = "jumbocm_app_installed";
@@ -84,12 +84,23 @@ export type PushStatus = "ready" | "needs-install" | "denied" | "unsupported" | 
 
 /** Why push can or cannot be turned on right now, in the order that matters to the user. */
 export function pushStatus(): PushStatus {
-  if (!pushConfigured()) return "unconfigured";
+  // Standard web push needs no third-party project, so the browser is the only gate.
+  if (!pushSupported()) return "unsupported";
   // iPhone/iPad only deliver web push to apps added to the Home Screen.
   if (isIos() && !isStandalone()) return "needs-install";
-  if (!pushSupported()) return "unsupported";
   if (Notification.permission === "denied") return "denied";
   return "ready";
+}
+
+/** The VAPID applicationServerKey the browser subscribes with. */
+function applicationServerKey(value: string) {
+  const padded = (value + "=".repeat((4 - (value.length % 4)) % 4))
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+  const raw = atob(padded);
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
+  return bytes;
 }
 
 export async function registerPushWorker() {
@@ -126,27 +137,65 @@ export async function enablePush(): Promise<EnableResult> {
   if (!registration) return "unsupported";
   await navigator.serviceWorker.ready;
 
-  const { token } = await messagingInstance(registration);
+  const config = await getPushConfig().catch(() => null);
+  if (!config) return "unconfigured";
+
+  // Installed app on a Firebase project: FCM tokens.
+  if (config.fcm && firebaseConfig()) {
+    const { token } = await messagingInstance(registration);
+    await registerPushDevice({
+      data: {
+        endpoint: token,
+        platform: isIos() ? "ios" : "android",
+        userAgent: navigator.userAgent,
+      },
+    });
+    localStorage.setItem(TOKEN_KEY, token);
+    return "enabled";
+  }
+
+  // Website and app alike: standard web push, no third-party project required.
+  if (!config.webPushKey) return "unconfigured";
+  const existing = await registration.pushManager.getSubscription();
+  const subscription =
+    existing ??
+    (await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: applicationServerKey(config.webPushKey),
+    }));
+  const json = subscription.toJSON() as {
+    endpoint?: string;
+    keys?: { p256dh?: string; auth?: string };
+  };
+  if (!json.endpoint || !json.keys?.p256dh || !json.keys.auth) return "unsupported";
   await registerPushDevice({
     data: {
-      token,
-      platform: isIos() ? "ios" : "android",
+      endpoint: json.endpoint,
+      p256dh: json.keys.p256dh,
+      auth: json.keys.auth,
+      platform: isIos() ? "ios" : "web",
       userAgent: navigator.userAgent,
     },
   });
-  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(TOKEN_KEY, json.endpoint);
   return "enabled";
 }
 
 export async function disablePush() {
-  const token = localStorage.getItem(TOKEN_KEY);
-  if (token) await unregisterPushDevice({ data: { token } }).catch(() => {});
+  const endpoint = localStorage.getItem(TOKEN_KEY);
+  if (endpoint) await unregisterPushDevice({ data: { endpoint } }).catch(() => {});
   localStorage.removeItem(TOKEN_KEY);
 
   try {
     const registration = await navigator.serviceWorker.getRegistration("/");
+    if (!registration) return;
+    const subscription = await registration.pushManager.getSubscription();
+    if (subscription) {
+      await subscription.unsubscribe();
+      return;
+    }
     const config = firebaseConfig();
-    if (!registration || !config) return;
+    if (!config) return;
     const { initializeApp, getApp, getApps } = await import("firebase/app");
     const { getMessaging, deleteToken } = await import("firebase/messaging");
     const app = getApps().length ? getApp() : initializeApp(config);
