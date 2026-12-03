@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { notifySupportCall } from "@/lib/support.functions";
+import { describeMicError } from "@/lib/mic-permission";
 import { startRingtone, stopRingtone } from "@/lib/sounds";
 
 export type CallState = "idle" | "calling" | "incoming" | "connected";
@@ -44,6 +46,7 @@ export function useSupportCall({
   const startedAt = useRef<number | null>(null);
   const ticker = useRef<ReturnType<typeof setInterval> | null>(null);
   const ringTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const busyRef = useRef(false);
   const logRef = useRef(onLog);
   logRef.current = onLog;
 
@@ -63,7 +66,10 @@ export function useSupportCall({
     stopRingtone();
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
-    if (audioRef.current) audioRef.current.srcObject = null;
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.srcObject = null;
+    }
     if (ticker.current) clearInterval(ticker.current);
     if (ringTimeout.current) clearTimeout(ringTimeout.current);
     ticker.current = null;
@@ -92,7 +98,27 @@ export function useSupportCall({
     [teardown],
   );
 
+  /**
+   * A hidden <audio> element attached to the page. iOS only plays remote audio
+   * from a media element that is part of the document.
+   */
+  const ensureAudio = useCallback(() => {
+    let audio = audioRef.current;
+    if (!audio) {
+      audio = document.createElement("audio");
+      audio.autoplay = true;
+      audio.setAttribute("playsinline", "true");
+      audio.style.display = "none";
+      document.body.appendChild(audio);
+      audioRef.current = audio;
+    }
+    return audio;
+  }, []);
+
   const buildPeer = useCallback(async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new DOMException("Voice calls are not supported here", "NotSupportedError");
+    }
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     streamRef.current = stream;
     const pc = new RTCPeerConnection(ICE);
@@ -102,10 +128,8 @@ export function useSupportCall({
       if (event.candidate) send({ type: "ice", candidate: event.candidate.toJSON() });
     };
     pc.ontrack = (event) => {
-      const audio = audioRef.current ?? new Audio();
-      audio.autoplay = true;
+      const audio = ensureAudio();
       audio.srcObject = event.streams[0];
-      audioRef.current = audio;
       void audio.play().catch(() => {});
     };
     pc.onconnectionstatechange = () => {
@@ -118,7 +142,7 @@ export function useSupportCall({
       if (pc.connectionState === "failed") finish("Voice call failed");
     };
     return pc;
-  }, [apply, finish, send]);
+  }, [apply, ensureAudio, finish, send]);
 
   const flushCandidates = useCallback(async () => {
     const pc = pcRef.current;
@@ -170,7 +194,10 @@ export function useSupportCall({
       config: { broadcast: { self: false } },
     });
     channel.on("broadcast", { event: "signal" }, ({ payload }) => {
-      void handleSignal(payload as Signal);
+      void handleSignal(payload as Signal).catch(() => {
+        // A late or malformed signal must never leave the call stuck.
+        if (stateRef.current !== "idle") finish("Voice call failed");
+      });
     });
     channel.subscribe();
     channelRef.current = channel;
@@ -178,7 +205,7 @@ export function useSupportCall({
       channelRef.current = null;
       void supabase.removeChannel(channel);
     };
-  }, [conversationId, handleSignal]);
+  }, [conversationId, handleSignal, finish]);
 
   useEffect(() => () => teardown(), [teardown]);
 
@@ -189,8 +216,21 @@ export function useSupportCall({
     else stopRingtone();
   }, [state]);
 
+  // An unanswered incoming call ends by itself instead of ringing forever.
+  useEffect(() => {
+    if (state !== "incoming") return;
+    const timer = setTimeout(() => {
+      if (stateRef.current === "incoming") {
+        send({ type: "decline" });
+        finish("Missed voice call");
+      }
+    }, 45000);
+    return () => clearTimeout(timer);
+  }, [state, send, finish]);
+
   const startCall = useCallback(async () => {
-    if (!conversationId || stateRef.current !== "idle") return;
+    if (!conversationId || stateRef.current !== "idle" || busyRef.current) return;
+    busyRef.current = true;
     setError(null);
     try {
       const pc = await buildPeer();
@@ -205,15 +245,20 @@ export function useSupportCall({
           finish("No answer");
         }
       }, 45000);
-    } catch {
+    } catch (error) {
       teardown();
-      setError("Microphone permission is needed to make a call");
+      const message = describeMicError(error);
+      setError(message);
+      toast.error(message);
+    } finally {
+      busyRef.current = false;
     }
   }, [apply, buildPeer, conversationId, finish, send, teardown]);
 
   const acceptCall = useCallback(async () => {
     const offer = offerRef.current;
-    if (!offer) return;
+    if (!offer || busyRef.current) return;
+    busyRef.current = true;
     setError(null);
     try {
       const pc = await buildPeer();
@@ -223,13 +268,19 @@ export function useSupportCall({
       await pc.setLocalDescription(answer);
       send({ type: "answer", sdp: answer });
       offerRef.current = null;
+      if (ringTimeout.current) clearTimeout(ringTimeout.current);
+      ringTimeout.current = null;
       apply("connected");
       startedAt.current = Date.now();
       ticker.current = setInterval(() => setSeconds(elapsed()), 1000);
-    } catch {
+    } catch (error) {
       send({ type: "decline" });
       teardown();
-      setError("Microphone permission is needed to answer a call");
+      const message = describeMicError(error);
+      setError(message);
+      toast.error(message);
+    } finally {
+      busyRef.current = false;
     }
   }, [apply, buildPeer, flushCandidates, send, teardown]);
 

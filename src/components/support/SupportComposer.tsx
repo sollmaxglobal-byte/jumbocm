@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, Mic, Paperclip, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { describeMicError, micPermissionState } from "@/lib/mic-permission";
+import { MicPermissionDialog } from "./MicPermissionDialog";
 
 export function SupportComposer({
   onSendText,
@@ -16,6 +18,9 @@ export function SupportComposer({
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [permissionOpen, setPermissionOpen] = useState(false);
+  const [permissionError, setPermissionError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
 
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
@@ -61,38 +66,78 @@ export function SupportComposer({
     }
   };
 
-  const startRecording = async () => {
+  /** Starts the recorder. Throws so the caller can explain what went wrong. */
+  const beginRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      throw new DOMException("Voice recording is not supported here", "NotSupportedError");
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    let mr: MediaRecorder;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mr = new MediaRecorder(stream);
-      chunks.current = [];
-      cancelRef.current = false;
-      mr.ondataavailable = (event) => {
-        if (event.data.size) chunks.current.push(event.data);
-      };
-      mr.onstop = async () => {
-        stream.getTracks().forEach((track) => track.stop());
-        if (timer.current) clearInterval(timer.current);
-        timer.current = null;
-        const blob = new Blob(chunks.current, { type: mr.mimeType || "audio/webm" });
-        const duration = secondsRef.current;
-        setRecording(false);
-        setSeconds(0);
-        if (cancelRef.current || !blob.size) return;
-        setBusy(true);
-        try {
-          await onSendVoice(blob, duration);
-        } finally {
-          setBusy(false);
-        }
-      };
-      recorder.current = mr;
-      mr.start();
-      setRecording(true);
+      mr = new MediaRecorder(stream);
+    } catch (error) {
+      stream.getTracks().forEach((track) => track.stop());
+      throw error;
+    }
+    chunks.current = [];
+    cancelRef.current = false;
+    mr.ondataavailable = (event) => {
+      if (event.data.size) chunks.current.push(event.data);
+    };
+    mr.onstop = async () => {
+      stream.getTracks().forEach((track) => track.stop());
+      if (timer.current) clearInterval(timer.current);
+      timer.current = null;
+      const blob = new Blob(chunks.current, { type: mr.mimeType || "audio/webm" });
+      const duration = secondsRef.current;
+      setRecording(false);
       setSeconds(0);
-      timer.current = setInterval(() => setSeconds((value) => value + 1), 1000);
-    } catch {
-      toast.error("Microphone access is needed to record a voice message");
+      if (cancelRef.current || !blob.size) return;
+      setBusy(true);
+      try {
+        await onSendVoice(blob, duration);
+      } finally {
+        setBusy(false);
+      }
+    };
+    recorder.current = mr;
+    mr.start();
+    setRecording(true);
+    setSeconds(0);
+    timer.current = setInterval(() => setSeconds((value) => value + 1), 1000);
+  };
+
+  /** Mic button: record straight away when already allowed, else ask first. */
+  const startRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setPermissionError("Voice messages need a supported browser opened over HTTPS.");
+      setPermissionOpen(true);
+      return;
+    }
+    const status = await micPermissionState();
+    if (status === "granted") {
+      try {
+        await beginRecording();
+      } catch (error) {
+        toast.error(describeMicError(error));
+      }
+      return;
+    }
+    setPermissionError(null);
+    setPermissionOpen(true);
+  };
+
+  /** "Allow" in the prompt: the browser asks the user, then we start recording. */
+  const allowRecording = async () => {
+    setAsking(true);
+    try {
+      await beginRecording();
+      setPermissionOpen(false);
+      setPermissionError(null);
+    } catch (error) {
+      setPermissionError(describeMicError(error));
+    } finally {
+      setAsking(false);
     }
   };
 
@@ -174,6 +219,17 @@ export function SupportComposer({
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mic className="h-4 w-4" />}
         </Button>
       )}
+
+      <MicPermissionDialog
+        open={permissionOpen}
+        error={permissionError}
+        busy={asking}
+        onOpenChange={(open) => {
+          setPermissionOpen(open);
+          if (!open) setPermissionError(null);
+        }}
+        onAllow={() => void allowRecording()}
+      />
     </form>
   );
 }
