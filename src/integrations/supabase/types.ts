@@ -915,6 +915,24 @@ export type Database = {
         }
         Relationships: []
       }
+      user_presence: {
+        Row: {
+          last_seen_at: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          last_seen_at?: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          last_seen_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       public_app_settings: {

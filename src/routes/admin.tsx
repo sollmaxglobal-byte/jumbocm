@@ -18,6 +18,7 @@ import {
   Headphones,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useAppPresence } from "@/hooks/useAppPresence";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
@@ -43,6 +44,7 @@ const NAV: NavItem[] = [
 
 function AdminLayout() {
   const { user, loading, isAdmin, signOut } = useAuth();
+  useAppPresence("admin");
   const nav = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
