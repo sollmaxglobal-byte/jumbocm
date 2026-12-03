@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { closePresence, openPresence } from "@/lib/presence";
 import type { SupportRole } from "./useSupportChat";
 
 const HEARTBEAT_MS = 45_000;
@@ -15,7 +16,6 @@ const HEARTBEAT_MS = 45_000;
 export function useAppPresence(role: SupportRole) {
   useEffect(() => {
     let cancelled = false;
-    let channel: ReturnType<typeof supabase.channel> | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
 
     const beat = async (userId: string) => {
@@ -36,21 +36,15 @@ export function useAppPresence(role: SupportRole) {
       const userId = data.user?.id;
       if (!userId || cancelled) return;
 
+      openPresence(userId, role);
       void beat(userId);
       timer = setInterval(() => void beat(userId), HEARTBEAT_MS);
-
-      channel = supabase.channel("app-presence", {
-        config: { presence: { key: userId } },
-      });
-      channel.subscribe((status) => {
-        if (status === "SUBSCRIBED") void channel?.track({ role });
-      });
     })();
 
     return () => {
       cancelled = true;
       if (timer) clearInterval(timer);
-      if (channel) void supabase.removeChannel(channel);
+      closePresence();
     };
   }, [role]);
 }
