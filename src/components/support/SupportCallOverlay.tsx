@@ -35,13 +35,13 @@ export function SupportCallOverlay({
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-sm rounded-3xl border border-border bg-card p-6 text-center shadow-2xl">
-        <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-primary/15 text-primary">
+      <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#111318] p-6 text-center text-[#E9EDF0] shadow-2xl">
+        <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-[#00FF88]/12 text-[#00FF88]">
           <Phone className="h-8 w-8" />
         </span>
-        <p className="mt-4 font-display text-2xl text-foreground">{peerName}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{status}</p>
-        {error ? <p className="mt-2 text-xs text-destructive">{error}</p> : null}
+        <p className="mt-4 font-display text-2xl text-[#F2F5F7]">{peerName}</p>
+        <p className="mt-1 text-sm text-[#9AA3AE]">{status}</p>
+        {error ? <p className="mt-2 text-xs text-red-400">{error}</p> : null}
 
         <div className="mt-6 flex items-center justify-center gap-3">
           {state === "incoming" ? (
@@ -57,7 +57,7 @@ export function SupportCallOverlay({
               <Button
                 size="icon"
                 aria-label="Answer call"
-                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                className="bg-[#00FF88] text-[#04120B] hover:bg-[#00E67A]"
                 onClick={onAccept}
               >
                 <Phone className="h-5 w-5" />
@@ -67,9 +67,9 @@ export function SupportCallOverlay({
             <>
               {state === "connected" && (
                 <Button
-                  variant="secondary"
                   size="icon"
                   aria-label={muted ? "Unmute microphone" : "Mute microphone"}
+                  className="border border-white/10 bg-white/[0.06] text-[#E9EDF0] hover:bg-white/10"
                   onClick={onToggleMute}
                 >
                   {muted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}

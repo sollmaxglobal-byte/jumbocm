@@ -392,6 +392,22 @@ html.app-standalone {
   background: oklch(0.12 0.025 220);
 }
 
+/* Support chat fills the space between the app header and the bottom nav,
+   including the safe areas so the composer is never hidden. */
+.support-chat-frame {
+  height: calc(100dvh - 10rem - env(safe-area-inset-bottom));
+}
+
+@media (min-width: 768px) {
+  .support-chat-frame {
+    height: calc(100dvh - 8.5rem);
+  }
+}
+
+html.app-standalone .support-chat-frame {
+  height: calc(100dvh - 10rem - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+}
+
 @media (max-width: 767px) {
   .app-shell {
     background: oklch(0.12 0.025 220);

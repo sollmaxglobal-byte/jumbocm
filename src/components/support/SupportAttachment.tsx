@@ -63,7 +63,7 @@ export function SupportAttachment({
       href={url ?? undefined}
       target="_blank"
       rel="noreferrer"
-      className="flex items-center gap-2 rounded-xl bg-black/10 px-3 py-2 text-xs font-medium underline-offset-2 hover:underline"
+      className="flex items-center gap-2 rounded-xl bg-white/[0.07] px-3 py-2 text-xs font-medium underline-offset-2 hover:underline"
     >
       <FileText className="h-4 w-4 shrink-0" />
       <span className="max-w-40 truncate">{name ?? "Attachment"}</span>
