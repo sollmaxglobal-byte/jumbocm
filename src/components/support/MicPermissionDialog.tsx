@@ -9,10 +9,9 @@ import {
 } from "@/components/ui/dialog";
 
 /**
- * WhatsApp-style microphone prompt: the browser only shows its own permission
- * bubble after we ask for the microphone, so the app asks first and explains
- * why. "Allow" triggers the browser prompt; a blocked microphone stays here
- * with instructions instead of failing silently.
+ * Shown only when the browser refused the microphone without asking (blocked
+ * permission, or no device): the app explains what happened and "Try again"
+ * re-requests it so the browser prompt opens again where it still can.
  */
 export function MicPermissionDialog({
   open,
@@ -36,8 +35,8 @@ export function MicPermissionDialog({
           </span>
           <DialogTitle className="mt-2 text-lg text-[#F2F5F7]">Allow microphone access</DialogTitle>
           <DialogDescription className="text-center text-sm leading-relaxed text-[#9AA3AE]">
-            JumboCM needs your microphone to record voice messages. Nothing is recorded until you
-            tap Allow.
+            JumboCM needs your microphone for voice messages and calls. The browser asks for it when
+            you continue.
           </DialogDescription>
         </DialogHeader>
 
