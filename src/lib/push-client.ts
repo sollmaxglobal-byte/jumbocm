@@ -212,10 +212,33 @@ export async function enablePush(): Promise<EnableResult> {
   return "enabled";
 }
 
+/** Resolves on the user's next tap or keypress. */
+function nextGesture(): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      document.removeEventListener("pointerdown", done, true);
+      document.removeEventListener("keydown", done, true);
+      resolve();
+    };
+    document.addEventListener("pointerdown", done, true);
+    document.addEventListener("keydown", done, true);
+  });
+}
+
+/** True when the current code still runs inside the user's tap. */
+function insideGesture() {
+  const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } })
+    .userActivation;
+  return activation ? activation.isActive : true;
+}
+
 /**
  * Turns alerts on without waiting for a tap: registers silently when the browser
- * already allows notifications, otherwise asks once. Called straight after sign-in
- * so the request still belongs to the user's gesture.
+ * already allows notifications, otherwise asks once.
+ *
+ * Phones only show their notification sheet for a real tap and silently drop a
+ * request made while the page loads, so when there is no tap in progress we wait
+ * for the user's next one and ask inside it.
  */
 export async function autoEnablePush(): Promise<EnableResult | "skipped"> {
   const status = pushStatus();
@@ -227,6 +250,8 @@ export async function autoEnablePush(): Promise<EnableResult | "skipped"> {
   } catch {
     // Storage disabled: one prompt is still worth it.
   }
+  if (!insideGesture()) await nextGesture();
+  if (pushStatus() !== "ready") return pushStatus();
   return enablePush();
 }
 
