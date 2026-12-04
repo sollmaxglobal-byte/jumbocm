@@ -137,12 +137,13 @@ export function InstallAppButton() {
                   <Step icon={<Download className="h-4 w-4" />}>
                     {fr ? (
                       <>
-                        Choisissez <strong>Installer l’application</strong> (ou « Ajouter à l’écran
-                        d’accueil »).
+                        Choisissez <strong>Installer l’application</strong> — pas « Ajouter à
+                        l’écran d’accueil », qui ouvre Chrome.
                       </>
                     ) : (
                       <>
-                        Choose <strong>Install app</strong> (or “Add to Home screen”).
+                        Choose <strong>Install app</strong> — not “Add to Home screen”, which
+                        opens in Chrome.
                       </>
                     )}
                   </Step>
