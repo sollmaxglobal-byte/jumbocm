@@ -46,10 +46,10 @@ CREATE POLICY "Members post group messages" ON public.group_messages
 FOR INSERT TO authenticated
 WITH CHECK (
   sender_id = auth.uid()
-  AND sender_role = CASE
-    WHEN public.has_role(auth.uid(), 'admin') THEN 'admin'
-    ELSE 'user'
-  END
+  AND (
+    sender_role = 'user'
+    OR (sender_role = 'admin' AND public.has_role(auth.uid(), 'admin'))
+  )
 );
 
 DROP POLICY IF EXISTS "Authors and admins delete group messages" ON public.group_messages;
