@@ -1,7 +1,6 @@
 import { getPushConfig, registerPushDevice, unregisterPushDevice } from "./push.functions";
 
 const TOKEN_KEY = "jumbocm_fcm_token";
-const AUTO_ASK_KEY = "jumbocm_push_asked";
 const INSTALLED_KEY = "jumbocm_app_installed";
 
 type FirebaseWebConfig = {
@@ -110,9 +109,21 @@ function sameKey(a: Uint8Array, b: Uint8Array) {
   return true;
 }
 
+let workerMessageBound = false;
+
 export async function registerPushWorker() {
   if (!pushSupported()) return null;
-  return navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  if (!workerMessageBound) {
+    workerMessageBound = true;
+    navigator.serviceWorker.addEventListener("message", (event) => {
+      const data = event.data as { type?: string } | null;
+      // The browser rotated this device's subscription: re-register silently so
+      // background delivery keeps working.
+      if (data?.type === "push-resubscribe") void enablePush().catch(() => {});
+    });
+  }
+  return registration;
 }
 
 async function messagingInstance(registration: ServiceWorkerRegistration) {
@@ -130,15 +141,27 @@ async function messagingInstance(registration: ServiceWorkerRegistration) {
   return { messaging, token, getToken };
 }
 
-export type EnableResult = "enabled" | PushStatus;
+export type EnableResult = "enabled" | "prompt" | PushStatus;
+
+/** Safari can leave the permission promise pending forever outside a gesture. */
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  return Promise.race([
+    promise.catch(() => null),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
+  ]);
+}
 
 export async function enablePush(): Promise<EnableResult> {
   const status = pushStatus();
   if (status !== "ready") return status;
 
   const permission =
-    Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
-  if (permission !== "granted") return "denied";
+    Notification.permission === "granted"
+      ? "granted"
+      : await withTimeout(Notification.requestPermission(), 20000);
+  // Dismissed, ignored or timed out: keep the Enable button rather than
+  // claiming the browser blocked notifications.
+  if (permission !== "granted") return permission === "denied" ? "denied" : "prompt";
 
   const registration = await registerPushWorker();
   if (!registration) return "unsupported";
@@ -206,13 +229,11 @@ export async function enablePush(): Promise<EnableResult> {
 export async function autoEnablePush(): Promise<EnableResult | "skipped"> {
   const status = pushStatus();
   if (status !== "ready") return status;
-  if (Notification.permission === "granted") return enablePush();
-  try {
-    if (sessionStorage.getItem(AUTO_ASK_KEY) === "1") return "skipped";
-    sessionStorage.setItem(AUTO_ASK_KEY, "1");
-  } catch {
-    // Storage disabled: one prompt is still worth it.
-  }
+  // A permission sheet opened without a tap is ignored by Safari (iPhone) and
+  // remembered as "dismissed" by Chrome, which then blocks the real prompt. So
+  // only an already-allowed device is re-registered here; everyone else gets
+  // the Enable button, whose tap is a real gesture.
+  if (Notification.permission !== "granted") return "skipped";
   return enablePush();
 }
 

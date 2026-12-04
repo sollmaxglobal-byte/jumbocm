@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { notifyGroupCall, notifyGroupMessage } from "@/lib/group.functions";
 import { playMessageSound } from "@/lib/sounds";
 
 export type GroupRole = "user" | "admin";
@@ -176,7 +177,13 @@ export function useGroupChat() {
         .select(MESSAGE_COLUMNS)
         .single();
       if (insertError) throw new Error(insertError.message);
-      upsert(data as unknown as GroupMessage);
+      const row = data as unknown as GroupMessage;
+      upsert(row);
+      // Alert everyone else's devices (closed app, other tabs, installed app).
+      // A failed push must never block the message itself.
+      notifyGroupMessage({ data: { messageId: row.id } }).catch((error) =>
+        console.warn("[group] push not sent", error),
+      );
     },
     [user, isAdmin, displayName, upsert],
   );
@@ -214,6 +221,9 @@ export function useGroupChat() {
         .select(MESSAGE_COLUMNS)
         .single();
       if (announcement) upsert(announcement as unknown as GroupMessage);
+      notifyGroupCall({ data: { callId: call.id } }).catch((error) =>
+        console.warn("[group] call push not sent", error),
+      );
       return call;
     },
     [user, displayName, upsert],

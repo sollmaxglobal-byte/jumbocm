@@ -9,8 +9,22 @@ self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim(
    service worker that handles `fetch`; nothing is cached — pages always come
    from the network. */
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-  event.respondWith(fetch(event.request));
+  const request = event.request;
+  if (request.method !== "GET" || !request.url.startsWith("http")) return;
+  // Pure pass-through: nothing is cached. A network failure must surface as the
+  // browser's own error, never as a rejected event that breaks the page.
+  event.respondWith(fetch(request).catch(() => Response.error()));
+});
+
+/* The browser can rotate a subscription at any time. Ask the open page to
+   re-register it, otherwise background delivery stops without any error. */
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil(
+    (async () => {
+      const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const client of all) client.postMessage({ type: "push-resubscribe" });
+    })(),
+  );
 });
 
 const DEFAULT_ICON = "/jumbocm-app-icon-192.png";

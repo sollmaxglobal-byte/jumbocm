@@ -3,7 +3,13 @@ import { Bell, BellOff } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/hooks/useI18n";
-import { disablePush, enablePush, pushEnabled, pushStatus, type PushStatus } from "@/lib/push-client";
+import {
+  disablePush,
+  enablePush,
+  pushEnabled,
+  pushStatus,
+  type PushStatus,
+} from "@/lib/push-client";
 
 const STATUS_NOTE: Record<PushStatus, { en: string; fr: string }> = {
   ready: {
@@ -72,7 +78,15 @@ export function PushToggle({ audience = "customer", onChange }: PushToggleProps 
         } else if (res === "denied") {
           setStatus("denied");
           toast.error(
-            fr ? "Notifications bloquées par le navigateur" : "Notifications blocked in your browser",
+            fr
+              ? "Notifications bloquées par le navigateur"
+              : "Notifications blocked in your browser",
+          );
+        } else if (res === "prompt") {
+          toast.error(
+            fr
+              ? "Autorisez les notifications dans la fenêtre du navigateur"
+              : "Allow notifications in the browser prompt to continue",
           );
         } else {
           setStatus(res);
@@ -106,13 +120,7 @@ export function PushToggle({ audience = "customer", onChange }: PushToggleProps 
           disabled={busy || (!canToggle && !on)}
           onClick={toggle}
         >
-          {on
-            ? fr
-              ? "Désactiver"
-              : "Turn off"
-            : fr
-              ? "Activer"
-              : "Turn on"}
+          {on ? (fr ? "Désactiver" : "Turn off") : fr ? "Activer" : "Turn on"}
         </Button>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">{fr ? note.fr : note.en}</p>

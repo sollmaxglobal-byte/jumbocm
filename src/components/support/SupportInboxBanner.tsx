@@ -6,7 +6,12 @@ import { useSupportUnread } from "@/hooks/useSupportChat";
 import { playMessageSound, startRingtone, stopRingtone } from "@/lib/sounds";
 import { announceSupportAlert } from "@/lib/support-alert";
 
-type Banner = { title: string; body: string; call: boolean };
+type Banner = { title: string; body: string; call: boolean; url?: string };
+
+/** Where a tapped alert lands: the community room or the support thread. */
+function bannerTarget(url?: string) {
+  return url === "/dashboard/group-chat" ? "/dashboard/group-chat" : "/dashboard/support";
+}
 
 /**
  * In-app support alert, shaped like a messaging app banner: it appears while the
@@ -66,13 +71,14 @@ export function SupportInboxBanner() {
     const onMessage = (event: MessageEvent) => {
       const data = event.data as {
         type?: string;
-        payload?: { title?: string; body?: string; kind?: string };
+        payload?: { title?: string; body?: string; kind?: string; url?: string };
       } | null;
       if (data?.type !== "support-push" || !data.payload || onChat) return;
       setBanner({
         title: data.payload.title || "JumboCM Support",
         body: data.payload.body || "New message",
         call: data.payload.kind === "call",
+        url: data.payload.url,
       });
       announce(data.payload.kind === "call", data.payload.body || "New message");
     };
@@ -110,12 +116,12 @@ export function SupportInboxBanner() {
         tabIndex={0}
         onClick={() => {
           dismiss();
-          nav({ to: "/dashboard/support" });
+          nav({ to: bannerTarget(banner.url) });
         }}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
             dismiss();
-            nav({ to: "/dashboard/support" });
+            nav({ to: bannerTarget(banner.url) });
           }
         }}
         className="pointer-events-auto flex w-full max-w-md animate-fade-in items-center gap-3 rounded-2xl bg-[#111B21] px-3 py-2.5 shadow-xl ring-1 ring-white/10"

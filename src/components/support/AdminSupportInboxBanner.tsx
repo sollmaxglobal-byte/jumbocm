@@ -5,7 +5,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { playMessageSound, startRingtone, stopRingtone } from "@/lib/sounds";
 import { announceSupportAlert } from "@/lib/support-alert";
 
-type Banner = { title: string; body: string; call: boolean };
+type Banner = { title: string; body: string; call: boolean; url?: string };
+
+/** Where a tapped alert lands: the community room or the support inbox. */
+function bannerTarget(url?: string) {
+  return url === "/dashboard/group-chat" ? "/dashboard/group-chat" : "/admin/support";
+}
 
 function preview(kind: string, body: string) {
   if (kind === "voice") return "Voice message";
@@ -52,9 +57,9 @@ export function AdminSupportInboxBanner() {
   }, []);
 
   const show = useCallback(
-    (title: string, body: string, call: boolean) => {
+    (title: string, body: string, call: boolean, url?: string) => {
       if (onChat) return;
-      setBanner({ title, body, call });
+      setBanner({ title, body, call, url });
       announce(call, body);
     },
     [onChat, announce],
@@ -93,13 +98,14 @@ export function AdminSupportInboxBanner() {
     const onMessage = (event: MessageEvent) => {
       const data = event.data as {
         type?: string;
-        payload?: { title?: string; body?: string; kind?: string };
+        payload?: { title?: string; body?: string; kind?: string; url?: string };
       } | null;
       if (data?.type !== "support-push" || !data.payload) return;
       show(
         data.payload.title || "Customer",
         data.payload.body || "New message",
         data.payload.kind === "call",
+        data.payload.url,
       );
     };
     navigator.serviceWorker.addEventListener("message", onMessage);
@@ -130,7 +136,7 @@ export function AdminSupportInboxBanner() {
 
   const open = () => {
     dismiss();
-    nav({ to: "/admin/support" });
+    nav({ to: bannerTarget(banner.url) });
   };
 
   return (

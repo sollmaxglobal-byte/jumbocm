@@ -101,7 +101,10 @@ export async function audienceTargets(audience: Audience): Promise<AudienceTarge
 
   const targets: PushTarget[] = [];
   const users = new Set<string>();
-  const collect = (rows: { user_id: string; endpoint: string; p256dh: string | null; auth: string | null }[] | null) => {
+  const collect = (
+    rows:
+      { user_id: string; endpoint: string; p256dh: string | null; auth: string | null }[] | null,
+  ) => {
     for (const row of rows ?? []) {
       const target = { endpoint: row.endpoint, p256dh: row.p256dh, auth: row.auth };
       if (!usable(target)) continue;
@@ -166,6 +169,10 @@ export async function deliverToTargets(
     }
   }
 
+  // Delivery failures used to disappear: nothing logged them, so a broken key or
+  // an unreachable push service looked exactly like "the user muted the app".
+  if (result.errors.length) console.error("[push] delivery errors:", result.errors);
+
   return result;
 }
 
@@ -177,6 +184,37 @@ export async function deliverToUser(userId: string, message: PushMessage): Promi
     .select("endpoint,p256dh,auth")
     .eq("user_id", userId);
   const targets = (data ?? []) as PushTarget[];
-  if (!targets.length) return { sent: 0, failed: 0, removed: 0, errors: [] };
+  if (!targets.length) {
+    console.warn(`[push] no registered device for user ${userId}`);
+    return { sent: 0, failed: 0, removed: 0, errors: [] };
+  }
+  return deliverToTargets(targets, message);
+}
+
+/**
+ * Sends one notification to every opted-in device except the sender's own, which
+ * is what a shared room needs: the person who just posted is not alerted.
+ */
+export async function deliverToEveryoneExcept(
+  userId: string | null,
+  message: PushMessage,
+): Promise<DeliveryResult> {
+  const db = await admin();
+  const { data, error } = await db
+    .from("push_subscriptions")
+    .select("user_id,endpoint,p256dh,auth");
+  if (error) return { sent: 0, failed: 0, removed: 0, errors: [error.message] };
+
+  const targets = (data ?? [])
+    .filter((row) => row.user_id !== userId)
+    .map((row) => ({
+      endpoint: row.endpoint as string,
+      p256dh: row.p256dh as string | null,
+      auth: row.auth as string | null,
+    }));
+  if (!targets.length) {
+    console.warn("[push] no other device is registered for this room");
+    return { sent: 0, failed: 0, removed: 0, errors: [] };
+  }
   return deliverToTargets(targets, message);
 }

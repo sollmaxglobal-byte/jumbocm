@@ -64,10 +64,10 @@ export function PushSetup() {
 
   const copy = {
     ready: {
-      title: fr ? "Alertes de transaction" : "Transaction alerts",
+      title: fr ? "Alertes de messages et d’appels" : "Message and call alerts",
       body: fr
-        ? "Recevez une notification dès qu’un dépôt ou retrait est traité."
-        : "Get notified the moment a deposit or withdrawal is processed.",
+        ? "Recevez les messages du chat, les appels et les mouvements du compte, même app fermée."
+        : "Get chat messages, calls and account updates, even when the app is closed.",
       action: fr ? "Activer" : "Enable",
     },
     "needs-install": {
@@ -116,6 +116,13 @@ export function PushSetup() {
       } else if (result === "denied") {
         toast.error(fr ? "Notifications refusées" : "Notifications blocked");
         setShow(false);
+      } else if (result === "prompt") {
+        // The sheet was dismissed or never opened: keep the button available.
+        toast.error(
+          fr
+            ? "Autorisez les notifications dans la fenêtre du navigateur"
+            : "Allow notifications in the browser prompt to continue",
+        );
       } else {
         setStatus(result);
       }

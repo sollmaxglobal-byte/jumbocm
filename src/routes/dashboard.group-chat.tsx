@@ -5,7 +5,6 @@ import { Loader2, MessagesSquare, PhoneCall, Send } from "lucide-react";
 import { toast } from "sonner";
 import { GroupCallCard } from "@/components/group/GroupCallCard";
 import { useGroupChat, type GroupMessage } from "@/hooks/useGroupChat";
-import { sendPushNotification } from "@/lib/push.functions";
 
 export const Route = createFileRoute("/dashboard/group-chat")({
   head: () => ({
@@ -92,17 +91,8 @@ function GroupChatPage() {
 
   async function schedule(input: { title: string; note: string; scheduledAt: string }) {
     try {
-      const call = await scheduleCall(input);
+      await scheduleCall(input);
       toast.success("Group call scheduled");
-      // Best effort: alert every device that has notifications on.
-      void sendPushNotification({
-        data: {
-          audience: "all",
-          title: "Group call scheduled",
-          body: `${call.title} — ${format(new Date(call.scheduled_at), "d MMM 'at' HH:mm")}`,
-          url: "/dashboard/group-chat",
-        },
-      }).catch(() => {});
     } catch (err) {
       toast.error((err as Error).message);
     }

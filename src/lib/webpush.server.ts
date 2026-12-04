@@ -24,23 +24,73 @@ const SEED_LABEL = "jumbocm-web-push-v1";
 
 let cachedKeys: { publicKey: string; privateKey: string } | null = null;
 
+function env(name: string) {
+  return (process.env[name] || "").trim();
+}
+
+/** Explicit VAPID_SEED pins the pair so rotating the Supabase key never breaks subscriptions. */
 function seedSecret() {
-  return (process.env["VAPID_SEED"] || process.env["SUPABASE_SERVICE_ROLE_KEY"] || "").trim();
+  return env("VAPID_SEED") || env("SUPABASE_SERVICE_ROLE_KEY");
 }
 
 function b64url(bytes: Uint8Array) {
   return Buffer.from(bytes).toString("base64url");
 }
 
+/** Accepts base64url or standard base64, padded or not. */
+function decodeBase64(value: string): Buffer | null {
+  const normalized = value.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  if (!normalized || !/^[A-Za-z0-9_-]+$/.test(normalized)) return null;
+  const bytes = Buffer.from(normalized, "base64url");
+  return bytes.length ? bytes : null;
+}
+
+/** The uncompressed P-256 point (65 bytes) that belongs to a private scalar. */
+function publicKeyFor(privateKey: Buffer) {
+  const ecdh = createECDH("prime256v1");
+  ecdh.setPrivateKey(privateKey);
+  return ecdh.getPublicKey();
+}
+
 /**
- * A stable VAPID key pair derived from the app's existing server secret, so the
- * browser subscription and the sender always agree without extra configuration.
- * Set VAPID_SEED to pin the pair independently of the Supabase key.
+ * VAPID keys configured in the dashboard. The public half is recomputed from the
+ * private scalar, so a stale public value can never produce undeliverable
+ * pushes (the browser would subscribe with a key the sender cannot sign with).
+ */
+function configuredKeys() {
+  const privateKey = decodeBase64(env("VAPID_PRIVATE_KEY"));
+  if (!privateKey || privateKey.length !== 32) return null;
+  try {
+    return { publicKey: b64url(publicKeyFor(privateKey)), privateKey: b64url(privateKey) };
+  } catch (error) {
+    console.error("[push] VAPID_PRIVATE_KEY is not a valid P-256 key", error);
+    return null;
+  }
+}
+
+/**
+ * The VAPID key pair the browser subscribes with and the sender signs with.
+ *
+ * Order matters: an explicitly configured VAPID key pair wins, then a pinned
+ * VAPID_SEED, then the Supabase service key. Deriving from the service key means
+ * rotating it would silently invalidate every subscription, so a pinned seed is
+ * always preferable.
  */
 export async function vapidKeys() {
   if (cachedKeys) return cachedKeys;
+
+  const configured = configuredKeys();
+  if (configured) {
+    cachedKeys = configured;
+    return cachedKeys;
+  }
+
   const secret = seedSecret();
-  if (!secret) throw new Error("Web push needs SUPABASE_SERVICE_ROLE_KEY or VAPID_SEED");
+  if (!secret) {
+    throw new Error(
+      "Web push needs VAPID_PRIVATE_KEY (with VAPID_PUBLIC_KEY), VAPID_SEED or SUPABASE_SERVICE_ROLE_KEY",
+    );
+  }
 
   const encoder = new TextEncoder();
   const base = await crypto.subtle.importKey("raw", encoder.encode(secret), "HKDF", false, [
@@ -59,9 +109,7 @@ export async function vapidKeys() {
     ),
   );
 
-  const ecdh = createECDH("prime256v1");
-  ecdh.setPrivateKey(Buffer.from(bits));
-  cachedKeys = { publicKey: b64url(ecdh.getPublicKey()), privateKey: b64url(bits) };
+  cachedKeys = { publicKey: b64url(publicKeyFor(Buffer.from(bits))), privateKey: b64url(bits) };
   return cachedKeys;
 }
 
