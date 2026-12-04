@@ -3,6 +3,7 @@ import { Loader2, MapPin, Mic, Paperclip, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { describeMicError } from "@/lib/mic-permission";
+import type { ChatActivity } from "@/hooks/useSupportTyping";
 import { MicPermissionDialog } from "./MicPermissionDialog";
 
 export function SupportComposer({
@@ -10,11 +11,14 @@ export function SupportComposer({
   onSendFile,
   onSendVoice,
   onShareLocation,
+  onActivity,
 }: {
   onSendText: (body: string) => Promise<unknown>;
   onSendFile: (file: File) => Promise<unknown>;
   onSendVoice: (blob: Blob, seconds: number) => Promise<unknown>;
   onShareLocation: (latitude: number, longitude: number) => Promise<unknown>;
+  /** Tells the other side what this side is doing right now. */
+  onActivity?: (state: ChatActivity) => void;
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,6 +56,7 @@ export function SupportComposer({
     try {
       await onSendText(body);
       setText("");
+      onActivity?.("idle");
     } finally {
       setBusy(false);
     }
@@ -120,6 +125,7 @@ export function SupportComposer({
       const duration = secondsRef.current;
       setRecording(false);
       setSeconds(0);
+      onActivity?.("idle");
       if (cancelRef.current || !blob.size) return;
       setBusy(true);
       try {
@@ -132,6 +138,7 @@ export function SupportComposer({
     mr.start();
     setRecording(true);
     setSeconds(0);
+    onActivity?.("recording");
     timer.current = setInterval(() => setSeconds((value) => value + 1), 1000);
   };
 
@@ -239,7 +246,11 @@ export function SupportComposer({
       </Button>
       <textarea
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => {
+          const value = event.target.value;
+          setText(value);
+          onActivity?.(value.trim() ? "typing" : "idle");
+        }}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.shiftKey) {
             event.preventDefault();

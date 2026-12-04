@@ -5,17 +5,25 @@ import { Button } from "@/components/ui/button";
 import { useSupportCall } from "@/hooks/useSupportCall";
 import { useSupportThread, type SupportMessage, type SupportRole } from "@/hooks/useSupportChat";
 import { useSupportPresence } from "@/hooks/useSupportPresence";
+import { useSupportTyping } from "@/hooks/useSupportTyping";
+import { presenceLabel } from "@/lib/presence-format";
 import { SupportAttachment } from "./SupportAttachment";
 import { SupportCallOverlay } from "./SupportCallOverlay";
 import { SupportComposer } from "./SupportComposer";
 
-/** Sent / read ticks, exactly like a messaging app. */
-function Ticks({ read }: { read: boolean }) {
-  return read ? (
-    <CheckCheck className="h-3.5 w-3.5 shrink-0 text-[#53BDEB]" aria-label="Read" />
-  ) : (
-    <Check className="h-3.5 w-3.5 shrink-0 text-[#8696A0]" aria-label="Sent" />
-  );
+/**
+ * Sent / delivered / read ticks, exactly like a messaging app:
+ * one grey tick once it left the device, two grey ticks while the other side is
+ * online, and two green ticks once they have read it.
+ */
+function Ticks({ read, delivered }: { read: boolean; delivered: boolean }) {
+  if (read) {
+    return <CheckCheck className="h-3.5 w-3.5 shrink-0 text-[#25D366]" aria-label="Read" />;
+  }
+  if (delivered) {
+    return <CheckCheck className="h-3.5 w-3.5 shrink-0 text-[#8696A0]" aria-label="Delivered" />;
+  }
+  return <Check className="h-3.5 w-3.5 shrink-0 text-[#8696A0]" aria-label="Sent" />;
 }
 
 function dayLabel(date: Date) {
@@ -24,24 +32,15 @@ function dayLabel(date: Date) {
   return format(date, "d MMM yyyy");
 }
 
-/** "Online" while the other side is here, then when they were last seen. */
-function presenceLabel(online: boolean, lastSeenAt: string | null) {
-  if (online) return "Online";
-  if (!lastSeenAt) return "Offline";
-  const seen = new Date(lastSeenAt);
-  const minutes = Math.floor((Date.now() - seen.getTime()) / 60_000);
-  if (!isFinite(minutes) || minutes < 0) return "Offline";
-  if (minutes < 1) return "Last seen just now";
-  if (minutes < 60) return `Last seen ${minutes} min ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `Last seen ${hours} h ago`;
-  if (hours < 48) return "Last seen yesterday";
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `Last seen ${days} days ago`;
-  return `Last seen ${format(seen, "d MMM yyyy")}`;
-}
-
-function Bubble({ message, role }: { message: SupportMessage; role: SupportRole }) {
+function Bubble({
+  message,
+  role,
+  peerOnline,
+}: {
+  message: SupportMessage;
+  role: SupportRole;
+  peerOnline: boolean;
+}) {
   const mine = message.sender_role === role;
   const read = role === "user" ? message.read_by_admin : message.read_by_user;
 
@@ -75,7 +74,7 @@ function Bubble({ message, role }: { message: SupportMessage; role: SupportRole 
         )}
         <span className="mt-0.5 flex items-center justify-end gap-1 text-[10.5px] leading-none text-[#8696A0]">
           {format(new Date(message.created_at), "HH:mm")}
-          {mine ? <Ticks read={read} /> : null}
+          {mine ? <Ticks read={read} delivered={peerOnline} /> : null}
         </span>
       </div>
     </div>
@@ -105,7 +104,14 @@ export function SupportChat({
   const { messages, loading, error, sendText, sendAttachment, logCall, markRead } =
     useSupportThread(conversationId, role);
   const presence = useSupportPresence(role, peerUserId);
-  const status = presenceLabel(presence.online, presence.lastSeenAt);
+  const typing = useSupportTyping(conversationId);
+  // Typing / recording wins over "Online", like a messaging app's header.
+  const status =
+    typing.peerActivity === "recording"
+      ? "recording audio…"
+      : typing.peerActivity === "typing"
+        ? "typing…"
+        : presenceLabel(presence.online, presence.lastSeenAt);
   const call = useSupportCall({ conversationId, onLog: logCall });
   const scroll = useRef<HTMLDivElement | null>(null);
   const readFlag = role === "user" ? "read_by_user" : "read_by_admin";
@@ -126,7 +132,9 @@ export function SupportChat({
   return (
     <div
       className={`flex flex-col overflow-hidden bg-[#0B141A] ${
-        fullScreen ? "h-[100dvh] w-full md:mx-auto md:max-w-3xl md:border-x md:border-white/[0.06]" : ""
+        fullScreen
+          ? "h-[100dvh] w-full md:mx-auto md:max-w-3xl md:border-x md:border-white/[0.06]"
+          : ""
       } ${className}`}
     >
       <header
@@ -160,7 +168,9 @@ export function SupportChat({
           </p>
           <p
             className={`truncate text-[11.5px] leading-tight ${
-              presence.online ? "text-[#25D366]" : "text-[#8696A0]"
+              presence.online || typing.peerActivity !== "idle"
+                ? "text-[#25D366]"
+                : "text-[#8696A0]"
             }`}
           >
             {status}
@@ -210,7 +220,7 @@ export function SupportChat({
                     </span>
                   </div>
                 ) : null}
-                <Bubble message={message} role={role} />
+                <Bubble message={message} role={role} peerOnline={presence.online} />
               </div>
             );
           })
@@ -233,6 +243,7 @@ export function SupportChat({
               `📍 My location: https://www.google.com/maps?q=${latitude.toFixed(5)},${longitude.toFixed(5)}`,
             )
           }
+          onActivity={typing.notify}
         />
       </div>
 
