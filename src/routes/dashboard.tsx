@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Home, MessagesSquare, TrendingUp, Wallet, User } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useAppPresence } from "@/hooks/useAppPresence";
+import { usePendingPlanActivation } from "@/hooks/usePendingPlan";
 import { useI18n } from "@/hooks/useI18n";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -29,6 +30,8 @@ const NAV: NavItem[] = [
 function DashboardLayout() {
   const { user, loading, isAdmin, roleResolved } = useAuth();
   useAppPresence(isAdmin ? "admin" : "user");
+  // Activates a plan the moment the deposit that funds it is approved.
+  usePendingPlanActivation();
   const { t } = useI18n();
   const nav = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });

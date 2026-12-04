@@ -295,8 +295,7 @@ function UpgradePage() {
               key={plan.id}
               plan={plan}
               index={idx}
-              active={selected?.id === plan.id}
-              onSelect={() => {
+              onOpen={() => {
                 setSelected(plan);
                 setStep(1);
               }}

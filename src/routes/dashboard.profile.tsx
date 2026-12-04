@@ -25,6 +25,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/hooks/useI18n";
 import { PushToggle } from "@/components/PushToggle";
+import { NotificationSoundControl } from "@/components/settings/NotificationSoundControl";
 
 export const Route = createFileRoute("/dashboard/profile")({
   head: () => ({
@@ -482,6 +483,9 @@ function ProfilePage() {
 
           {/* Notifications */}
           <Card id="alerts" icon={Bell} title={t("Notifications")}>
+            <div className="border-t border-white/5">
+              <NotificationSoundControl />
+            </div>
             <div className="border-t border-white/5 p-1 [&>div]:border-0 [&>div]:bg-transparent [&>div]:p-3.5 [&_span]:text-white [&_p]:text-white/40 [&_svg]:text-[#00FF88] [&_button]:bg-[#00FF88] [&_button]:text-[#04120B]">
               <PushToggle />
             </div>

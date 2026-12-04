@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Headphones, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { playMessageSound, startRingtone, stopRingtone } from "@/lib/sounds";
+import { playNotificationSound, startRingtone, stopRingtone } from "@/lib/sounds";
 import { announceSupportAlert } from "@/lib/support-alert";
 
 type Banner = { title: string; body: string; call: boolean };
@@ -32,7 +32,7 @@ export function AdminSupportInboxBanner() {
     if (previous && previous.body === body && now - previous.at < 5000) return;
     lastAnnounce.current = { body, at: now };
     if (call) startRingtone("incoming");
-    else playMessageSound();
+    else playNotificationSound();
   }, []);
 
   const customerName = useCallback(async (conversationId: string) => {
