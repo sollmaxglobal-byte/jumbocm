@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { getPushAudienceStats, listPushInstalls, sendPushNotification } from "@/lib/push.functions";
+import { PushToggle } from "@/components/PushToggle";
 import { formatDate } from "@/lib/format";
 
 export const Route = createFileRoute("/admin/push")({
@@ -51,23 +52,32 @@ function AdminPush() {
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   async function load() {
-    const [{ data }, stats, installsRes] = await Promise.all([
-      supabase
-        .from("push_broadcasts")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(20),
-      getPushAudienceStats(),
-      listPushInstalls().catch(() => ({ users: [], total: 0, devices: 0 })),
-    ]);
-    setHistory((data ?? []) as Broadcast[]);
-    setAudiences(stats.audiences);
-    setConfigured(stats.configured);
-    setInstalls(installsRes.users as PushInstall[]);
-    setDeviceCount(installsRes.devices);
-    setLoading(false);
+    try {
+      const [{ data }, stats, installsRes] = await Promise.all([
+        supabase
+          .from("push_broadcasts")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(20),
+        getPushAudienceStats(),
+        listPushInstalls(),
+      ]);
+      setHistory((data ?? []) as Broadcast[]);
+      setAudiences(stats.audiences);
+      setConfigured(stats.configured);
+      setInstalls(installsRes.users as PushInstall[]);
+      setDeviceCount(installsRes.devices);
+      setError(null);
+    } catch (err) {
+      // A missing push_subscriptions table or a failed query must never look
+      // like "0 devices": show the real reason instead.
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
   }
   useEffect(() => {
     void load();
@@ -114,6 +124,23 @@ function AdminPush() {
           Send an instant notification to a group of users who installed the app and turned alerts
           on.
         </p>
+      </div>
+
+      {error && (
+        <div className="rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
+          <p className="font-semibold text-destructive">Could not read registered devices</p>
+          <p className="mt-1 text-muted-foreground">{error}</p>
+        </div>
+      )}
+
+      <div className="space-y-2">
+        <h2 className="font-display text-xl text-primary">This device</h2>
+        <p className="text-sm text-muted-foreground">
+          Downloading the app does not register it by itself. Turn alerts on here and this device
+          appears in the list below and receives a WhatsApp-style alert for every new customer
+          message, deposit and withdrawal.
+        </p>
+        <PushToggle audience="admin" onChange={() => void load()} />
       </div>
 
       {!configured && (
@@ -209,7 +236,7 @@ function AdminPush() {
 
       <div>
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-xl text-primary">Users who installed the app</h2>
+          <h2 className="font-display text-xl text-primary">Devices with notifications on</h2>
           <span className="text-xs text-muted-foreground">
             {installs.length} user{installs.length === 1 ? "" : "s"} · {deviceCount} device
             {deviceCount === 1 ? "" : "s"}
@@ -228,7 +255,7 @@ function AdminPush() {
         ) : shownInstalls.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
             {installs.length === 0
-              ? "No device has turned notifications on yet."
+              ? "No device has turned notifications on yet. Use “This device” above to turn them on."
               : "No user matches that search."}
           </div>
         ) : (

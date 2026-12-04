@@ -103,6 +103,12 @@ function applicationServerKey(value: string) {
   return bytes;
 }
 
+function sameKey(a: Uint8Array, b: Uint8Array) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false;
+  return true;
+}
+
 export async function registerPushWorker() {
   if (!pushSupported()) return null;
   return navigator.serviceWorker.register("/sw.js", { scope: "/" });
@@ -156,12 +162,22 @@ export async function enablePush(): Promise<EnableResult> {
 
   // Website and app alike: standard web push, no third-party project required.
   if (!config.webPushKey) return "unconfigured";
-  const existing = await registration.pushManager.getSubscription();
+  const key = applicationServerKey(config.webPushKey);
+  let existing = await registration.pushManager.getSubscription();
+  // A subscription signed with an older VAPID key can never be delivered to, so
+  // replace it instead of silently reusing it (server keys can rotate).
+  const subscribedWith = existing?.options?.applicationServerKey
+    ? new Uint8Array(existing.options.applicationServerKey)
+    : null;
+  if (existing && (!subscribedWith || !sameKey(subscribedWith, key))) {
+    await existing.unsubscribe().catch(() => false);
+    existing = null;
+  }
   const subscription =
     existing ??
     (await registration.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: applicationServerKey(config.webPushKey),
+      applicationServerKey: key,
     }));
   const json = subscription.toJSON() as {
     endpoint?: string;
@@ -207,7 +223,21 @@ export async function disablePush() {
 
 export async function pushEnabled() {
   if (!pushSupported() || Notification.permission !== "granted") return false;
-  return Boolean(localStorage.getItem(TOKEN_KEY));
+  if (localStorage.getItem(TOKEN_KEY)) return true;
+  // The cached token can be missing (cleared storage, another browser profile)
+  // while the browser still holds a live subscription: trust the subscription
+  // and re-register it with the server.
+  try {
+    const registration = await navigator.serviceWorker.getRegistration("/");
+    const subscription = await registration?.pushManager.getSubscription();
+    if (subscription) {
+      localStorage.setItem(TOKEN_KEY, subscription.endpoint);
+      return true;
+    }
+  } catch {
+    // Fall through: treat the device as not registered.
+  }
+  return false;
 }
 
 export function pushPermission() {

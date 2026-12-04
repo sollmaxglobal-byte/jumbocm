@@ -7,11 +7,11 @@ import { useI18n } from "@/hooks/useI18n";
 import {
   appInstalled,
   enablePush,
-  pushEnabled,
   pushStatus,
   registerPushWorker,
   type PushStatus,
 } from "@/lib/push-client";
+import { onSupportAlertChange } from "@/lib/support-alert";
 
 const DISMISS_KEY = "jumbocm_push_prompt_dismissed";
 
@@ -21,6 +21,10 @@ export function PushSetup() {
   const [status, setStatus] = useState<PushStatus | null>(null);
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
+  // A chat alert sits at the very top: step down so both stay readable.
+  const [alertOpen, setAlertOpen] = useState(false);
+
+  useEffect(() => onSupportAlertChange(setAlertOpen), []);
   const fr = lang === "fr";
 
   useEffect(() => {
@@ -32,8 +36,10 @@ export function PushSetup() {
       if (cancelled) return;
 
       if (current === "ready" || current === "needs-install") {
-        if (await pushEnabled()) {
-          // FCM rotates tokens; re-register quietly so alerts keep arriving.
+        // Already allowed: register this device again quietly, without prompting.
+        // This heals a cleared token, a new browser profile or a subscription the
+        // browser dropped, so the device keeps showing up in the admin list.
+        if (typeof Notification !== "undefined" && Notification.permission === "granted") {
           await enablePush().catch(() => {});
           return;
         }
@@ -117,7 +123,11 @@ export function PushSetup() {
   };
 
   return (
-    <div className="fixed inset-x-3 top-3 z-[80] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-primary/30 bg-card p-3 shadow-elegant">
+    <div
+      className={`fixed inset-x-3 ${
+        alertOpen ? "top-24" : "top-3"
+      } z-[80] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-primary/30 bg-card p-3 shadow-elegant`}
+    >
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
         {status === "denied" ? <BellOff className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
       </span>

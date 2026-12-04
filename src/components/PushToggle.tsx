@@ -28,7 +28,19 @@ const STATUS_NOTE: Record<PushStatus, { en: string; fr: string }> = {
   },
 };
 
-export function PushToggle() {
+type PushToggleProps = {
+  /** "admin" points the copy at the admin console alerts. */
+  audience?: "customer" | "admin";
+  /** Called after this device is turned on or off. */
+  onChange?: (on: boolean) => void;
+};
+
+const ADMIN_READY = {
+  en: "Get an instant alert on this device for every new customer message, deposit and withdrawal.",
+  fr: "Recevez une alerte instantanée sur cet appareil pour chaque message client, dépôt et retrait.",
+};
+
+export function PushToggle({ audience = "customer", onChange }: PushToggleProps = {}) {
   const { lang } = useI18n();
   const fr = lang === "fr";
   const [on, setOn] = useState(false);
@@ -48,12 +60,14 @@ export function PushToggle() {
       if (on) {
         await disablePush();
         setOn(false);
+        onChange?.(false);
         toast.success(fr ? "Notifications désactivées" : "Notifications turned off");
       } else {
         const res = await enablePush();
         if (res === "enabled") {
           setOn(true);
           setStatus("ready");
+          onChange?.(true);
           toast.success(fr ? "Notifications activées" : "Notifications turned on");
         } else if (res === "denied") {
           setStatus("denied");
@@ -71,7 +85,7 @@ export function PushToggle() {
     }
   };
 
-  const note = STATUS_NOTE[status];
+  const note = status === "ready" && audience === "admin" ? ADMIN_READY : STATUS_NOTE[status];
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5">

@@ -21,6 +21,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAppPresence } from "@/hooks/useAppPresence";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { PushSetup } from "@/components/PushSetup";
+import { AdminSupportInboxBanner } from "@/components/support/AdminSupportInboxBanner";
 
 export const Route = createFileRoute("/admin")({
   component: AdminLayout,
@@ -65,6 +67,8 @@ function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-background">
+      <AdminSupportInboxBanner />
+      <PushSetup />
       <header className="sticky top-0 z-30 border-b border-border bg-sidebar text-sidebar-foreground">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4">
           <div className="flex items-center gap-2">
