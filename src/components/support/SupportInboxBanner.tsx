@@ -4,6 +4,7 @@ import { Headphones, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSupportUnread } from "@/hooks/useSupportChat";
 import { playMessageSound, startRingtone, stopRingtone } from "@/lib/sounds";
+import { announceSupportAlert } from "@/lib/support-alert";
 
 type Banner = { title: string; body: string; call: boolean };
 
@@ -80,6 +81,10 @@ export function SupportInboxBanner() {
   }, [onChat, announce]);
 
   useEffect(() => {
+    announceSupportAlert(Boolean(banner));
+  }, [banner]);
+
+  useEffect(() => {
     if (!banner) return;
     const timer = setTimeout(() => {
       stopRingtone();
@@ -99,7 +104,7 @@ export function SupportInboxBanner() {
   };
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] flex justify-center px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-[90] flex justify-center px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
       <div
         role="button"
         tabIndex={0}
