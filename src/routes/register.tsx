@@ -10,6 +10,7 @@ import { sendEmail } from "@/lib/email-client";
 import { registerAccount } from "@/lib/register.functions";
 import { AuthTerminalShell, TerminalField } from "@/components/AuthTerminal";
 import { SignupWelcome } from "@/components/SignupWelcome";
+import { autoEnablePush } from "@/lib/push-client";
 
 export const Route = createFileRoute("/register")({
   head: () => ({
@@ -99,6 +100,8 @@ function RegisterPage() {
         password: v.password,
       });
       if (signInError) throw signInError;
+      // A new account gets alerts on this device without hunting for a setting.
+      void autoEnablePush().catch(() => {});
       sendEmail({ to: v.email, template_key: "welcome", variables: { name: v.full_name } });
       setWelcome({ name: v.full_name });
     } catch (err) {

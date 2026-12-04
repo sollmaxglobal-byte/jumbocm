@@ -22,6 +22,7 @@ import { useAppPresence } from "@/hooks/useAppPresence";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { PushSetup } from "@/components/PushSetup";
+import { AdminDeviceAlerts } from "@/components/admin/AdminDeviceAlerts";
 import { AdminSupportInboxBanner } from "@/components/support/AdminSupportInboxBanner";
 
 export const Route = createFileRoute("/admin")({
@@ -142,31 +143,35 @@ function AdminLayout() {
             </Link>
           </div>
 
-          <div className="hidden items-center gap-2 md:flex">
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-sidebar-foreground hover:bg-white/10"
-              onClick={() => nav({ to: "/dashboard" })}
-            >
-              My account
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-sidebar-foreground hover:bg-white/10"
-              onClick={async () => {
-                await signOut();
-                nav({ to: "/" });
-              }}
-            >
-              <LogOut className="h-4 w-4 md:mr-1" />
-              <span className="hidden md:inline">Sign out</span>
-            </Button>
-          </div>
+          <div className="flex items-center gap-1 md:gap-2">
+            <AdminDeviceAlerts />
 
-          <div className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-gold md:hidden">
-            {current.label}
+            <div className="hidden items-center gap-2 md:flex">
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-sidebar-foreground hover:bg-white/10"
+                onClick={() => nav({ to: "/dashboard" })}
+              >
+                My account
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-sidebar-foreground hover:bg-white/10"
+                onClick={async () => {
+                  await signOut();
+                  nav({ to: "/" });
+                }}
+              >
+                <LogOut className="h-4 w-4 md:mr-1" />
+                <span className="hidden md:inline">Sign out</span>
+              </Button>
+            </div>
+
+            <div className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-gold md:hidden">
+              {current.label}
+            </div>
           </div>
         </div>
       </header>

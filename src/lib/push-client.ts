@@ -1,6 +1,7 @@
 import { getPushConfig, registerPushDevice, unregisterPushDevice } from "./push.functions";
 
 const TOKEN_KEY = "jumbocm_fcm_token";
+const AUTO_ASK_KEY = "jumbocm_push_asked";
 const INSTALLED_KEY = "jumbocm_app_installed";
 
 type FirebaseWebConfig = {
@@ -195,6 +196,24 @@ export async function enablePush(): Promise<EnableResult> {
   });
   localStorage.setItem(TOKEN_KEY, json.endpoint);
   return "enabled";
+}
+
+/**
+ * Turns alerts on without waiting for a tap: registers silently when the browser
+ * already allows notifications, otherwise asks once. Called straight after sign-in
+ * so the request still belongs to the user's gesture.
+ */
+export async function autoEnablePush(): Promise<EnableResult | "skipped"> {
+  const status = pushStatus();
+  if (status !== "ready") return status;
+  if (Notification.permission === "granted") return enablePush();
+  try {
+    if (sessionStorage.getItem(AUTO_ASK_KEY) === "1") return "skipped";
+    sessionStorage.setItem(AUTO_ASK_KEY, "1");
+  } catch {
+    // Storage disabled: one prompt is still worth it.
+  }
+  return enablePush();
 }
 
 export async function disablePush() {
