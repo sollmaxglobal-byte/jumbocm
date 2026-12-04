@@ -101,12 +101,19 @@ export function PushSetup() {
         : "iPhone only delivers alerts to the installed app. Tap Share, then “Add to Home Screen”.",
       action: null,
     },
+    embedded: {
+      title: fr ? "Ouvrez l’app pour les alertes" : "Open the app for alerts",
+      body: fr
+        ? "Cette fenêtre d’aperçu bloque les notifications. Ouvrez l’app dans son propre onglet, puis appuyez sur Activer."
+        : "This preview window blocks notifications. Open the app in its own tab, then tap Enable.",
+      action: fr ? "Ouvrir" : "Open app",
+    },
     denied: {
       title: fr ? "Autorisez les alertes" : "Allow alerts to continue",
       body: fr
-        ? "Notifications bloquées : appuyez sur l’icône cadenas à côté de l’adresse, puis Notifications → Autoriser."
-        : "Notifications are blocked: tap the lock icon next to the address, then Notifications → Allow.",
-      action: null,
+        ? "Appuyez sur le cadenas à côté de l’adresse → Notifications → Autoriser, puis Réessayer."
+        : "Tap the lock icon in the address bar → Notifications → Allow, then Retry.",
+      action: fr ? "Réessayer" : "Retry",
     },
     unsupported: {
       title: fr ? "Alertes indisponibles" : "Alerts unavailable here",
@@ -133,6 +140,12 @@ export function PushSetup() {
     setShow(false);
   };
 
+  // A window the host does not allow notifications in can never ask for them,
+  // so the app opens itself in a real window where the permission sheet appears.
+  const openOwnWindow = () => {
+    window.open(location.href, "_blank", "noopener,noreferrer");
+  };
+
   const turnOn = async () => {
     setBusy(true);
     try {
@@ -141,8 +154,11 @@ export function PushSetup() {
         toast.success(fr ? "Notifications activées" : "Notifications enabled");
         setShow(false);
       } else if (result === "denied") {
-        toast.error(fr ? "Notifications refusées" : "Notifications blocked");
-        setShow(false);
+        // Keep the prompt up: once the user allows it in the browser settings,
+        // Retry turns alerts on without reloading the page.
+        toast.error(fr ? "Notifications toujours bloquées" : "Notifications are still blocked");
+        setStatus(pushStatus());
+        setShow(true);
       } else {
         setStatus(result);
       }
@@ -160,14 +176,22 @@ export function PushSetup() {
       } z-[80] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-primary/30 bg-card p-3 shadow-elegant`}
     >
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
-        {status === "denied" ? <BellOff className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
+        {status === "denied" || status === "embedded" ? (
+          <BellOff className="h-5 w-5" />
+        ) : (
+          <Bell className="h-5 w-5" />
+        )}
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold">{copy.title}</p>
         <p className="text-xs text-muted-foreground">{copy.body}</p>
       </div>
       {copy.action && (
-        <Button size="sm" onClick={turnOn} disabled={busy}>
+        <Button
+          size="sm"
+          onClick={status === "embedded" ? openOwnWindow : turnOn}
+          disabled={busy}
+        >
           {copy.action}
         </Button>
       )}

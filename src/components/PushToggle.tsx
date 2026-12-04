@@ -14,6 +14,10 @@ const STATUS_NOTE: Record<PushStatus, { en: string; fr: string }> = {
     en: "On iPhone, tap Share → “Add to Home Screen”, then turn alerts on from the installed app.",
     fr: "Sur iPhone, appuyez sur Partager → « Sur l’écran d’accueil », puis activez les alertes depuis l’app installée.",
   },
+  embedded: {
+    en: "This preview window blocks notifications. Open the app in its own tab to turn alerts on.",
+    fr: "Cette fenêtre d’aperçu bloque les notifications. Ouvrez l’app dans son propre onglet pour activer les alertes.",
+  },
   denied: {
     en: "Blocked in your browser. Allow notifications for JumboCM in site settings to turn alerts back on.",
     fr: "Bloquées par le navigateur. Autorisez les notifications pour JumboCM dans les réglages du site.",
