@@ -3,7 +3,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { notifySupportCall } from "@/lib/support.functions";
 import { describeMicError } from "@/lib/mic-permission";
-import { startRingtone, stopRingtone } from "@/lib/sounds";
+import {
+  playCallConnectedSound,
+  playCallEndedSound,
+  startRingtone,
+  stopRingtone,
+} from "@/lib/sounds";
 
 export type CallState = "idle" | "calling" | "incoming" | "connected";
 
@@ -209,11 +214,16 @@ export function useSupportCall({
 
   useEffect(() => () => teardown(), [teardown]);
 
-  // Ring the moment a call arrives, and ring back while we wait for an answer.
+  // Ring the moment a call arrives, ring back while we wait, and mark the
+  // connect / hang-up moments with their own tones.
+  const previousState = useRef<CallState>("idle");
   useEffect(() => {
     if (state === "incoming") startRingtone("incoming");
     else if (state === "calling") startRingtone("outgoing");
     else stopRingtone();
+    if (state === "connected") playCallConnectedSound();
+    else if (previousState.current === "connected") playCallEndedSound();
+    previousState.current = state;
   }, [state]);
 
   // An unanswered incoming call ends by itself instead of ringing forever.

@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, MessageSquareText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SupportChat } from "@/components/support/SupportChat";
+import { usePresenceDirectory } from "@/hooks/usePresenceDirectory";
+import { presenceLabel } from "@/lib/presence-format";
 
 export const Route = createFileRoute("/admin/support")({
   component: AdminSupport,
@@ -82,6 +84,8 @@ function AdminSupport() {
   }, [load]);
 
   const active = threads.find((row) => row.id === selected) ?? null;
+  // Online / last seen for every customer in the inbox.
+  const presence = usePresenceDirectory(threads.map((thread) => thread.user_id));
 
   return (
     <div>
@@ -119,7 +123,28 @@ function AdminSupport() {
                   <span className="block truncate text-sm font-medium text-foreground">
                     {thread.name}
                   </span>
-                  <span className="block text-[11px] text-muted-foreground">
+                  <span className="flex items-center gap-1.5 text-[11px] leading-tight">
+                    <span
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                        presence.online.has(thread.user_id)
+                          ? "bg-[#25D366]"
+                          : "bg-muted-foreground/50"
+                      }`}
+                    />
+                    <span
+                      className={
+                        presence.online.has(thread.user_id)
+                          ? "truncate font-medium text-[#12A150]"
+                          : "truncate text-muted-foreground"
+                      }
+                    >
+                      {presenceLabel(
+                        presence.online.has(thread.user_id),
+                        presence.lastSeen[thread.user_id] ?? null,
+                      )}
+                    </span>
+                  </span>
+                  <span className="block text-[10.5px] text-muted-foreground">
                     {new Date(thread.last_message_at).toLocaleString()}
                   </span>
                 </span>

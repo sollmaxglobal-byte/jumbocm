@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { ensureSupportConversation, notifySupportMessage } from "@/lib/support.functions";
-import { playMessageSound } from "@/lib/sounds";
+import { playMessageSound, playSendSound } from "@/lib/sounds";
 
 export type SupportRole = "user" | "admin";
 export type SupportKind = "text" | "file" | "voice" | "call";
@@ -141,6 +141,7 @@ export function useSupportThread(conversationId: string | null, role: SupportRol
       if (insertError) throw new Error(insertError.message);
       const row = data as unknown as SupportMessage;
       upsert(row);
+      playSendSound();
       // Push the other side; a failed push must never block the message.
       notifySupportMessage({ data: { messageId: row.id } }).catch(() => {});
       return row;
