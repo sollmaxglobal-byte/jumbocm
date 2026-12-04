@@ -8,6 +8,7 @@ import {
   Copy,
   Gift,
   Headphones,
+  MessagesSquare,
   PieChart,
   Star,
   TrendingUp,
@@ -252,6 +253,23 @@ function DashboardHome() {
             tone="purple"
           />
         </section>
+
+        {/* Community room */}
+        <Link
+          to="/dashboard/group-chat"
+          className="flex items-center gap-3 rounded-2xl border border-white/5 bg-[#101113] px-3 py-3 transition active:scale-[0.99]"
+        >
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#00FF88]/15 text-[#00FF88]">
+            <MessagesSquare className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13px] font-semibold text-white">Group chat</span>
+            <span className="block truncate text-[11px] text-white/50">
+              Chat with the community and join scheduled group calls
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-white/40" />
+        </Link>
 
         {/* Money summary */}
         <section className="grid grid-cols-2 gap-3">

@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Home, TrendingUp, Wallet, User } from "lucide-react";
+import { Home, MessagesSquare, TrendingUp, Wallet, User } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useAppPresence } from "@/hooks/useAppPresence";
 import { useI18n } from "@/hooks/useI18n";
@@ -17,11 +17,11 @@ export const Route = createFileRoute("/dashboard")({
   component: DashboardLayout,
 });
 
-type NavKey = "nav.home" | "nav.invest" | "nav.wallet" | "nav.profile";
-type NavItem = { to: string; label: NavKey; icon: typeof Home; exact?: boolean };
+type NavItem = { to: string; label: string; icon: typeof Home; exact?: boolean };
 const NAV: NavItem[] = [
   { to: "/dashboard", label: "nav.home", icon: Home, exact: true },
   { to: "/dashboard/invest", label: "nav.invest", icon: TrendingUp },
+  { to: "/dashboard/group-chat", label: "Group chat", icon: MessagesSquare },
   { to: "/dashboard/wallet", label: "nav.wallet", icon: Wallet },
   { to: "/dashboard/profile", label: "nav.profile", icon: User },
 ];
@@ -82,6 +82,13 @@ function DashboardLayout() {
             />
           </Link>
           <div className="flex items-center gap-1.5">
+            <Link
+              to="/dashboard/group-chat"
+              aria-label="Group chat"
+              className="grid h-8 w-8 place-items-center rounded-full text-foreground/70 transition hover:bg-muted"
+            >
+              <MessagesSquare className="h-4 w-4" />
+            </Link>
             <LanguageToggle />
             <ThemeToggle />
             {isAdmin && (
