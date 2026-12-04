@@ -238,11 +238,6 @@ export function SupportChat({
               durationSeconds: seconds,
             })
           }
-          onShareLocation={(latitude, longitude) =>
-            sendText(
-              `📍 My location: https://www.google.com/maps?q=${latitude.toFixed(5)},${longitude.toFixed(5)}`,
-            )
-          }
           onActivity={typing.notify}
         />
       </div>
