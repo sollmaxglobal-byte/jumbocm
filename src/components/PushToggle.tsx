@@ -78,8 +78,12 @@ export function PushToggle({ audience = "customer", onChange }: PushToggleProps 
           setStatus(res);
         }
       }
-    } catch {
-      toast.error(fr ? "Action impossible" : "Could not update notifications");
+    } catch (error) {
+      // Show the server's reason (missing secret, table, permission) instead of
+      // a generic failure, so a device that never registers is explainable.
+      toast.error(
+        (error as Error)?.message || (fr ? "Action impossible" : "Could not update notifications"),
+      );
     } finally {
       setBusy(false);
     }

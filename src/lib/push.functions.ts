@@ -14,19 +14,30 @@ export const registerPushDevice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: DeviceInput) => data)
   .handler(async ({ data, context }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // push_subscriptions.endpoint is the unique per-device key.
-    const { error } = await supabaseAdmin.from("push_subscriptions").upsert(
-      {
-        user_id: context.userId,
-        endpoint: data.endpoint,
-        p256dh: data.p256dh ?? data.platform ?? "",
-        auth: data.auth ?? "",
-        user_agent: data.userAgent ?? null,
-      },
-      { onConflict: "endpoint" },
-    );
-    if (error) throw new Error(error.message);
+    const row = {
+      user_id: context.userId,
+      endpoint: data.endpoint,
+      p256dh: data.p256dh ?? data.platform ?? "",
+      auth: data.auth ?? "",
+      user_agent: data.userAgent ?? null,
+    };
+    // Prefer the service role (it can also move an endpoint to the account now
+    // using the device). If that secret is missing or belongs to another
+    // project, register with the signed-in session instead: RLS lets a user
+    // write their own row, so a device is never left silently unregistered.
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error } = await supabaseAdmin
+        .from("push_subscriptions")
+        .upsert(row, { onConflict: "endpoint" });
+      if (error) throw new Error(error.message);
+    } catch {
+      const { error } = await context.supabase
+        .from("push_subscriptions")
+        .upsert(row, { onConflict: "endpoint" });
+      if (error) throw new Error(error.message);
+    }
     return { ok: true };
   });
 
