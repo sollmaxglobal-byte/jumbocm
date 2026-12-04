@@ -8,6 +8,7 @@ import {
   appInstalled,
   autoEnablePush,
   enablePush,
+  pushConfigError,
   pushStatus,
   registerPushWorker,
   type PushStatus,
@@ -17,7 +18,7 @@ import { onSupportAlertChange } from "@/lib/support-alert";
 const DISMISS_KEY = "jumbocm_push_prompt_dismissed";
 
 export function PushSetup() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { lang } = useI18n();
   const [status, setStatus] = useState<PushStatus | null>(null);
   const [show, setShow] = useState(false);
@@ -38,22 +39,45 @@ export function PushSetup() {
       // The app is already installed: never ask the user to install it again.
       if (pushStatus() === "needs-install" && appInstalled()) return;
 
-      // Alerts are part of using the app, so the browser's own permission sheet
-      // is opened for the user straight away — the same way the voice recorder
-      // opens the microphone prompt instead of sending them to settings. An
-      // already-allowed device is re-registered silently on every load.
-      const result = await autoEnablePush().catch(() => null);
-      if (cancelled) return;
-      if (result === "enabled") return;
-
       const current = pushStatus();
       if (current === "unconfigured") return;
-      if (sessionStorage.getItem(DISMISS_KEY) === "1") return;
 
-      // iPhone refuses the request without a tap and leaves the permission at
-      // "default": keep the Enable button instead of claiming it is blocked.
-      setStatus(current === "denied" && Notification.permission === "default" ? "ready" : current);
-      setShow(true);
+      // An already-allowed device is re-registered silently on every load.
+      if (Notification.permission === "granted") {
+        await autoEnablePush().catch(() => null);
+        return;
+      }
+
+      // Alerts are part of using the app, so the prompt is shown right away and
+      // the phone's own permission sheet opens on the user's next tap (see
+      // autoEnablePush). iPhone refuses the request without a tap and leaves the
+      // permission at "default": keep the Enable button instead of calling it blocked.
+      if (sessionStorage.getItem(DISMISS_KEY) !== "1") {
+        setStatus(
+          current === "denied" && Notification.permission === "default" ? "ready" : current,
+        );
+        setShow(true);
+      }
+
+      const result = await autoEnablePush().catch(() => null);
+      if (cancelled) return;
+      if (result === "enabled") {
+        setShow(false);
+        return;
+      }
+      // The server cannot sign alerts: say so instead of offering an Enable
+      // button that can only fail.
+      if (result === "unconfigured") {
+        setStatus("unconfigured");
+        setShow(true);
+        return;
+      }
+      if (result && result !== "skipped") {
+        setStatus(
+          result === "denied" && Notification.permission === "default" ? "ready" : result,
+        );
+        setShow(true);
+      }
     })();
     return () => {
       cancelled = true;
@@ -92,11 +116,14 @@ export function PushSetup() {
       action: null,
     },
     unconfigured: {
-      title: fr ? "Alertes bientôt disponibles" : "Alerts coming soon",
-      body: fr
-        ? "Les notifications push ne sont pas encore disponibles."
-        : "Push notifications are not available yet.",
-      action: null,
+      title: fr ? "Alertes indisponibles" : "Alerts unavailable",
+      // Team accounts get the real cause; customers get a message they can act on.
+      body:
+        (isAdmin ? pushConfigError() : null) ||
+        (fr
+          ? "Les notifications ne peuvent pas être envoyées pour le moment. Réessayez plus tard."
+          : "Notifications can't be sent right now. Please try again later."),
+      action: fr ? "Réessayer" : "Retry",
     },
   }[status];
 

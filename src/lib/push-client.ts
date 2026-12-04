@@ -4,6 +4,13 @@ const TOKEN_KEY = "jumbocm_fcm_token";
 const AUTO_ASK_KEY = "jumbocm_push_asked";
 const INSTALLED_KEY = "jumbocm_app_installed";
 
+// Why the last enable attempt could not get a signing key, so the UI can say it.
+let lastConfigError: string | null = null;
+
+export function pushConfigError() {
+  return lastConfigError;
+}
+
 type FirebaseWebConfig = {
   apiKey: string;
   projectId: string;
@@ -144,7 +151,11 @@ export async function enablePush(): Promise<EnableResult> {
   if (!registration) return "unsupported";
   await navigator.serviceWorker.ready;
 
-  const config = await getPushConfig().catch(() => null);
+  lastConfigError = null;
+  const config = await getPushConfig().catch((error) => {
+    lastConfigError = `Could not reach the notification service: ${(error as Error).message}`;
+    return null;
+  });
   if (!config) return "unconfigured";
 
   // Installed app on a Firebase project: FCM tokens.
@@ -162,7 +173,10 @@ export async function enablePush(): Promise<EnableResult> {
   }
 
   // Website and app alike: standard web push, no third-party project required.
-  if (!config.webPushKey) return "unconfigured";
+  if (!config.webPushKey) {
+    lastConfigError = config.reason ?? "Push signing keys are not configured on the server";
+    return "unconfigured";
+  }
   const key = applicationServerKey(config.webPushKey);
   let existing = await registration.pushManager.getSubscription();
   // A subscription signed with an older VAPID key can never be delivered to, so
@@ -198,10 +212,33 @@ export async function enablePush(): Promise<EnableResult> {
   return "enabled";
 }
 
+/** Resolves on the user's next tap or keypress. */
+function nextGesture(): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      document.removeEventListener("pointerdown", done, true);
+      document.removeEventListener("keydown", done, true);
+      resolve();
+    };
+    document.addEventListener("pointerdown", done, true);
+    document.addEventListener("keydown", done, true);
+  });
+}
+
+/** True when the current code still runs inside the user's tap. */
+function insideGesture() {
+  const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } })
+    .userActivation;
+  return activation ? activation.isActive : true;
+}
+
 /**
  * Turns alerts on without waiting for a tap: registers silently when the browser
- * already allows notifications, otherwise asks once. Called straight after sign-in
- * so the request still belongs to the user's gesture.
+ * already allows notifications, otherwise asks once.
+ *
+ * Phones only show their notification sheet for a real tap and silently drop a
+ * request made while the page loads, so when there is no tap in progress we wait
+ * for the user's next one and ask inside it.
  */
 export async function autoEnablePush(): Promise<EnableResult | "skipped"> {
   const status = pushStatus();
@@ -213,6 +250,8 @@ export async function autoEnablePush(): Promise<EnableResult | "skipped"> {
   } catch {
     // Storage disabled: one prompt is still worth it.
   }
+  if (!insideGesture()) await nextGesture();
+  if (pushStatus() !== "ready") return pushStatus();
   return enablePush();
 }
 

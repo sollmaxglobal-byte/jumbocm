@@ -139,15 +139,24 @@ export async function deliverToTargets(
   const web = valid.filter((t) => isWebPushEndpoint(t.endpoint));
 
   if (tokens.length) {
-    const { sendFcm } = await import("@/lib/fcm.server");
-    const sent = await sendFcm(tokens, message);
-    result.sent += sent.sent;
-    result.failed += sent.failed;
-    result.errors.push(...sent.errors);
-    if (sent.invalidTokens.length) {
-      const db = await admin();
-      await db.from("push_subscriptions").delete().in("endpoint", sent.invalidTokens);
-      result.removed += sent.invalidTokens.length;
+    // A device that once stored an FCM token must never stop the website
+    // subscriptions below from being delivered to.
+    try {
+      const { sendFcm } = await import("@/lib/fcm.server");
+      const sent = await sendFcm(tokens, message);
+      result.sent += sent.sent;
+      result.failed += sent.failed;
+      result.errors.push(...sent.errors);
+      if (sent.invalidTokens.length) {
+        const db = await admin();
+        await db.from("push_subscriptions").delete().in("endpoint", sent.invalidTokens);
+        result.removed += sent.invalidTokens.length;
+      }
+    } catch (error) {
+      result.failed += tokens.length;
+      const reason = (error as Error).message;
+      if (result.errors.length < 5) result.errors.push(`FCM: ${reason}`);
+      console.error(`[push] FCM delivery failed for ${tokens.length} device(s): ${reason}`);
     }
   }
 
