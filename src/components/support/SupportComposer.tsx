@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader2, MapPin, Mic, Paperclip, Send, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { Loader2, Mic, Paperclip, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { describeMicError } from "@/lib/mic-permission";
 import type { ChatActivity } from "@/hooks/useSupportTyping";
@@ -10,19 +9,16 @@ export function SupportComposer({
   onSendText,
   onSendFile,
   onSendVoice,
-  onShareLocation,
   onActivity,
 }: {
   onSendText: (body: string) => Promise<unknown>;
   onSendFile: (file: File) => Promise<unknown>;
   onSendVoice: (blob: Blob, seconds: number) => Promise<unknown>;
-  onShareLocation: (latitude: number, longitude: number) => Promise<unknown>;
   /** Tells the other side what this side is doing right now. */
   onActivity?: (state: ChatActivity) => void;
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [locating, setLocating] = useState(false);
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [permissionOpen, setPermissionOpen] = useState(false);
@@ -72,31 +68,6 @@ export function SupportComposer({
     } finally {
       setBusy(false);
     }
-  };
-
-  /** Sends the device's current position as a map link in the chat. */
-  const shareLocation = () => {
-    if (!navigator.geolocation) {
-      toast.error("Location is not available in this browser.");
-      return;
-    }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        try {
-          await onShareLocation(position.coords.latitude, position.coords.longitude);
-        } catch {
-          toast.error("Could not share your location.");
-        } finally {
-          setLocating(false);
-        }
-      },
-      () => {
-        setLocating(false);
-        toast.error("Allow location access to share where you are.");
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
-    );
   };
 
   /** Starts the recorder. Throws so the caller can explain what went wrong. */
@@ -232,17 +203,6 @@ export function SupportComposer({
         onClick={() => fileInput.current?.click()}
       >
         <Paperclip className="h-5 w-5" />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label="Share my location"
-        disabled={busy || locating}
-        className="h-10 w-10 shrink-0 text-[#8696A0] hover:bg-white/10 hover:text-[#E9EDEF]"
-        onClick={shareLocation}
-      >
-        {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <MapPin className="h-5 w-5" />}
       </Button>
       <textarea
         value={text}
