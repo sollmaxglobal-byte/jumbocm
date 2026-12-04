@@ -30,14 +30,15 @@ export const Route = createFileRoute("/login")({
 const loginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
 
 function LoginPage() {
-  const { user, loading } = useAuth();
+  const { user, loading, isAdmin, roleResolved } = useAuth();
   const { t } = useI18n();
   const nav = useNavigate();
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!loading && user) nav({ to: "/dashboard" });
-  }, [user, loading, nav]);
+    // Admin accounts belong in the admin console, never the customer dashboard.
+    if (!loading && roleResolved && user) nav({ to: isAdmin ? "/admin" : "/dashboard" });
+  }, [user, loading, isAdmin, roleResolved, nav]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
