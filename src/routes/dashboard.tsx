@@ -62,6 +62,16 @@ function DashboardLayout() {
 
   const isActive = (to: string, exact?: boolean) => (exact ? path === to : path.startsWith(to));
 
+  // The support chat is a full-screen conversation: no app header, side nav or
+  // padding around it, so it behaves like a messaging app of its own.
+  if (path === "/dashboard/support") {
+    return (
+      <div className="h-[100dvh] overflow-hidden bg-[#0B141A]">
+        <Outlet />
+      </div>
+    );
+  }
+
   // The dashboard home renders its own dark app shell (header + bottom nav).
   if (path === "/dashboard") {
     return (

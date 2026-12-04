@@ -181,9 +181,9 @@ export function SupportComposer({
 
   if (recording) {
     return (
-      <div className="flex items-center gap-3 border-t border-white/[0.06] bg-[#111318] px-3 py-3">
+      <div className="flex items-center gap-3 border-t border-black/25 bg-[#1F2C34] px-3 py-3">
         <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" />
-        <span className="flex-1 text-sm font-medium tabular-nums text-[#E9EDF0]">
+        <span className="flex-1 text-sm font-medium tabular-nums text-[#E9EDEF]">
           Recording… {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
         </span>
         <Button
@@ -191,7 +191,7 @@ export function SupportComposer({
           variant="ghost"
           size="icon"
           aria-label="Cancel recording"
-          className="h-10 w-10 text-[#9AA3AE] hover:bg-white/[0.06] hover:text-white"
+          className="h-10 w-10 text-[#8696A0] hover:bg-white/10 hover:text-[#E9EDEF]"
           onClick={() => stopRecording(true)}
         >
           <Trash2 className="h-4 w-4" />
@@ -200,7 +200,7 @@ export function SupportComposer({
           type="button"
           size="icon"
           aria-label="Send voice message"
-          className="h-10 w-10 bg-[#00FF88] text-[#04120B] hover:bg-[#00E67A]"
+          className="h-10 w-10 bg-[#00A884] text-white hover:bg-[#029676]"
           onClick={() => stopRecording(false)}
         >
           <Send className="h-4 w-4" />
@@ -212,7 +212,7 @@ export function SupportComposer({
   return (
     <form
       onSubmit={sendText}
-      className="flex items-end gap-1.5 border-t border-white/[0.06] bg-[#111318] px-2 py-2 md:gap-2"
+      className="flex items-end gap-1.5 border-t border-black/25 bg-[#1F2C34] px-2 py-2 md:gap-2"
     >
       <input ref={fileInput} type="file" hidden onChange={pickFile} />
       <Button
@@ -221,7 +221,7 @@ export function SupportComposer({
         size="icon"
         aria-label="Attach a file"
         disabled={busy}
-        className="h-10 w-10 shrink-0 text-[#9AA3AE] hover:bg-white/[0.06] hover:text-white"
+        className="h-10 w-10 shrink-0 text-[#8696A0] hover:bg-white/10 hover:text-[#E9EDEF]"
         onClick={() => fileInput.current?.click()}
       >
         <Paperclip className="h-5 w-5" />
@@ -232,7 +232,7 @@ export function SupportComposer({
         size="icon"
         aria-label="Share my location"
         disabled={busy || locating}
-        className="h-10 w-10 shrink-0 text-[#9AA3AE] hover:bg-white/[0.06] hover:text-white"
+        className="h-10 w-10 shrink-0 text-[#8696A0] hover:bg-white/10 hover:text-[#E9EDEF]"
         onClick={shareLocation}
       >
         {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <MapPin className="h-5 w-5" />}
@@ -248,7 +248,7 @@ export function SupportComposer({
         }}
         rows={1}
         placeholder="Write a message…"
-        className="max-h-28 min-h-10 flex-1 resize-none rounded-3xl border border-white/[0.06] bg-[#1A1E24] px-4 py-2.5 text-base text-[#E9EDF0] outline-none placeholder:text-[#6F7783] focus-visible:ring-2 focus-visible:ring-[#00FF88]/30 md:text-sm"
+        className="max-h-28 min-h-10 flex-1 resize-none rounded-3xl border border-transparent bg-[#2A3942] px-4 py-2.5 text-base text-[#E9EDEF] outline-none placeholder:text-[#8696A0] focus-visible:ring-2 focus-visible:ring-[#00A884]/30 md:text-sm"
       />
       {text.trim() ? (
         <Button
@@ -256,7 +256,7 @@ export function SupportComposer({
           size="icon"
           aria-label="Send message"
           disabled={busy}
-          className="h-10 w-10 shrink-0 bg-[#00FF88] text-[#04120B] hover:bg-[#00E67A]"
+          className="h-10 w-10 shrink-0 bg-[#00A884] text-white hover:bg-[#029676]"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </Button>
@@ -266,7 +266,7 @@ export function SupportComposer({
           size="icon"
           aria-label="Record a voice message"
           disabled={busy || asking}
-          className="h-10 w-10 shrink-0 bg-[#00FF88] text-[#04120B] hover:bg-[#00E67A]"
+          className="h-10 w-10 shrink-0 bg-[#00A884] text-white hover:bg-[#029676]"
           onClick={startRecording}
         >
           {busy || asking ? (

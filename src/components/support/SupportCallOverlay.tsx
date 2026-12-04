@@ -1,6 +1,38 @@
 import { Mic, MicOff, Phone, PhoneOff } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import type { CallState } from "@/hooks/useSupportCall";
+
+function CallAction({
+  label,
+  tone = "neutral",
+  onClick,
+  children,
+}: {
+  label: string;
+  tone?: "neutral" | "active" | "danger" | "success";
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  const tones: Record<string, string> = {
+    neutral: "border border-white/10 bg-white/[0.08] text-[#E9EDEF] hover:bg-white/[0.14]",
+    active: "border border-white bg-white text-[#0B141A] hover:bg-white/90",
+    danger: "bg-[#EA4335] text-white hover:bg-[#D93025]",
+    success: "bg-[#00A884] text-white hover:bg-[#029676]",
+  };
+
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <button
+        type="button"
+        aria-label={label}
+        onClick={onClick}
+        className={`grid h-16 w-16 place-items-center rounded-full shadow-[0_10px_28px_-12px_rgba(0,0,0,0.8)] transition active:scale-95 ${tones[tone]}`}
+      >
+        {children}
+      </button>
+      <span className="text-[11.5px] font-medium text-[#8696A0]">{label}</span>
+    </div>
+  );
+}
 
 export function SupportCallOverlay({
   state,
@@ -26,61 +58,77 @@ export function SupportCallOverlay({
   if (state === "idle") return null;
 
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  const ringing = state === "incoming" || state === "calling";
   const status =
-    state === "incoming"
-      ? "Incoming voice call"
-      : state === "calling"
-        ? "Calling…"
-        : `On call · ${clock}`;
+    state === "incoming" ? "Incoming voice call…" : state === "calling" ? "Ringing…" : clock;
+  const heading =
+    state === "incoming" ? "Incoming call" : state === "calling" ? "Calling" : "Voice call";
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#111318] p-6 text-center text-[#E9EDF0] shadow-2xl">
-        <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-[#00FF88]/12 text-[#00FF88]">
-          <Phone className="h-8 w-8" />
-        </span>
-        <p className="mt-4 font-display text-2xl text-[#F2F5F7]">{peerName}</p>
-        <p className="mt-1 text-sm text-[#9AA3AE]">{status}</p>
-        {error ? <p className="mt-2 text-xs text-red-400">{error}</p> : null}
+    <div
+      className="fixed inset-0 z-[90] flex flex-col text-[#E9EDEF]"
+      style={{
+        background:
+          "radial-gradient(120% 70% at 50% 0%, #123A32 0%, #0B141A 58%, #070C10 100%)",
+      }}
+    >
+      <div className="pt-[calc(env(safe-area-inset-top)+1.5rem)] text-center">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8696A0]">
+          {heading}
+        </p>
+      </div>
 
-        <div className="mt-6 flex items-center justify-center gap-3">
-          {state === "incoming" ? (
-            <>
-              <Button
-                variant="destructive"
-                size="icon"
-                aria-label="Decline call"
-                onClick={onDecline}
-              >
-                <PhoneOff className="h-5 w-5" />
-              </Button>
-              <Button
-                size="icon"
-                aria-label="Answer call"
-                className="bg-[#00FF88] text-[#04120B] hover:bg-[#00E67A]"
-                onClick={onAccept}
-              >
-                <Phone className="h-5 w-5" />
-              </Button>
-            </>
-          ) : (
-            <>
-              {state === "connected" && (
-                <Button
-                  size="icon"
-                  aria-label={muted ? "Unmute microphone" : "Mute microphone"}
-                  className="border border-white/10 bg-white/[0.06] text-[#E9EDF0] hover:bg-white/10"
-                  onClick={onToggleMute}
-                >
-                  {muted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-                </Button>
-              )}
-              <Button variant="destructive" size="icon" aria-label="End call" onClick={onHangup}>
-                <PhoneOff className="h-5 w-5" />
-              </Button>
-            </>
-          )}
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6">
+        <div className="relative">
+          {ringing ? (
+            <span className="absolute inset-0 animate-ping rounded-full bg-[#00A884]/25" />
+          ) : null}
+          <span className="relative grid h-28 w-28 place-items-center rounded-full bg-gradient-to-br from-[#00A884] to-[#008069] text-white shadow-[0_22px_50px_-14px_rgba(0,168,132,0.7)]">
+            <Phone className="h-11 w-11" />
+          </span>
         </div>
+
+        <p className="mt-7 max-w-[17rem] truncate text-center text-2xl font-semibold text-white">
+          {peerName}
+        </p>
+        <p
+          className={`mt-1.5 text-[15px] tabular-nums ${
+            state === "connected" ? "font-semibold text-[#25D366]" : "text-[#8696A0]"
+          }`}
+        >
+          {status}
+        </p>
+        {error ? (
+          <p className="mt-4 max-w-xs rounded-xl bg-[#EA4335]/12 px-3 py-2 text-center text-xs leading-snug text-[#FF8A80]">
+            {error}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="flex items-start justify-center gap-10 pb-[calc(env(safe-area-inset-bottom)+2.5rem)]">
+        {state === "incoming" ? (
+          <>
+            <CallAction label="Decline" tone="danger" onClick={onDecline}>
+              <PhoneOff className="h-6 w-6" />
+            </CallAction>
+            <CallAction label="Accept" tone="success" onClick={onAccept}>
+              <Phone className="h-6 w-6" />
+            </CallAction>
+          </>
+        ) : (
+          <>
+            <CallAction
+              label={muted ? "Unmute" : "Mute"}
+              tone={muted ? "active" : "neutral"}
+              onClick={onToggleMute}
+            >
+              {muted ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
+            </CallAction>
+            <CallAction label="End call" tone="danger" onClick={onHangup}>
+              <PhoneOff className="h-6 w-6" />
+            </CallAction>
+          </>
+        )}
       </div>
     </div>
   );
