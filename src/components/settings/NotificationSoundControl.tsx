@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
-import { Play, Volume2 } from "lucide-react";
+import { BellRing, Play, Volume2 } from "lucide-react";
 import { useI18n } from "@/hooks/useI18n";
-import { getSoundVolume, playNotificationSound, setSoundVolume } from "@/lib/sounds";
+import {
+  getSoundVolume,
+  playNotificationSound,
+  previewRingtone,
+  setSoundVolume,
+} from "@/lib/sounds";
 
 /**
  * Alert volume for the app's built-in sounds — the message chime and the call
@@ -34,14 +39,24 @@ export function NotificationSoundControl() {
             {volume === 0 ? t("Muted") : t("Volume {percent}%", { percent })}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => playNotificationSound()}
-          aria-label={t("Play notification sound")}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#00FF88]/10 text-[#00FF88] transition active:scale-95"
-        >
-          <Play className="h-4 w-4" />
-        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => playNotificationSound()}
+            aria-label={t("Play notification sound")}
+            className="grid h-9 w-9 place-items-center rounded-full bg-[#00FF88]/10 text-[#00FF88] transition active:scale-95"
+          >
+            <Play className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => previewRingtone()}
+            aria-label={t("Play ringtone")}
+            className="grid h-9 w-9 place-items-center rounded-full bg-[#00FF88]/10 text-[#00FF88] transition active:scale-95"
+          >
+            <BellRing className="h-4 w-4" />
+          </button>
+        </div>
       </div>
       <input
         type="range"

@@ -18,6 +18,8 @@ import {
   startRingtone,
   stopRingtone,
 } from "@/lib/sounds";
+import { keepCallInBackground } from "@/lib/call-background";
+import { notifyServiceWorkerCallEnded } from "@/lib/push-client";
 
 export type CallState = "idle" | "calling" | "incoming" | "connected";
 
@@ -34,6 +36,10 @@ const ICE: RTCConfiguration = { iceServers: [{ urls: "stun:stun.l.google.com:193
 const RING_TIMEOUT = 60000;
 /** The offer is repeated while ringing, so a phone that was asleep still gets it. */
 const OFFER_RETRY = 4000;
+
+/** Remote audio gain when the loudspeaker is on (an element caps at 100%). */
+const SPEAKER_GAIN = 2;
+const EARPIECE_VOLUME = 0.9;
 
 /** "Answer" on the notification opens the app with ?call=<id>&answer=1. */
 function readPendingAnswer() {
@@ -68,6 +74,7 @@ export function useSupportCall({
 }) {
   const [state, setState] = useState<CallState>("idle");
   const [muted, setMuted] = useState(false);
+  const [speaker, setSpeaker] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [peerName, setPeerName] = useState(role === "user" ? "JumboCM Support" : "Customer");
@@ -77,6 +84,11 @@ export function useSupportCall({
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  /** Web Audio gain that carries the remote voice in loudspeaker mode. */
+  const remoteRef = useRef<{ ctx: AudioContext; gain: GainNode } | null>(null);
+  const speakerRef = useRef(false);
+  /** Notification tag of the ringing call, so its background ring can stop. */
+  const callTagRef = useRef<string | null>(null);
   const offerRef = useRef<RTCSessionDescriptionInit | null>(null);
   const queueRef = useRef<RTCIceCandidateInit[]>([]);
   const startedAt = useRef<number | null>(null);
@@ -151,7 +163,19 @@ export function useSupportCall({
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.srcObject = null;
+      audioRef.current.muted = false;
     }
+    if (remoteRef.current) {
+      try {
+        remoteRef.current.gain.gain.value = 0;
+        void remoteRef.current.ctx.close().catch(() => {});
+      } catch {
+        /* the context may already be closed */
+      }
+      remoteRef.current = null;
+    }
+    speakerRef.current = false;
+    setSpeaker(false);
     if (ticker.current) clearInterval(ticker.current);
     if (ringTimeout.current) clearTimeout(ringTimeout.current);
     if (offerTimer.current !== null) window.clearInterval(offerTimer.current);
@@ -213,6 +237,55 @@ export function useSupportCall({
     return audio;
   }, []);
 
+  /**
+   * Routes the remote voice to the loudspeaker or the earpiece. Speaker mode
+   * lifts the call above the audio element's 100% ceiling through a small Web
+   * Audio gain; the earpiece path is plain element playback, so a browser that
+   * cannot build the graph still gets normal call audio.
+   */
+  const applySpeaker = useCallback((on: boolean) => {
+    speakerRef.current = on;
+    setSpeaker(on);
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (!on) {
+      if (remoteRef.current) remoteRef.current.gain.gain.value = 0;
+      audio.muted = false;
+      audio.volume = EARPIECE_VOLUME;
+      return;
+    }
+
+    try {
+      const stream = audio.srcObject as MediaStream | null;
+      if (!remoteRef.current && stream) {
+        const Ctor =
+          window.AudioContext ??
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (Ctor) {
+          const ctx = new Ctor();
+          void ctx.resume().catch(() => {});
+          const source = ctx.createMediaStreamSource(stream);
+          const gain = ctx.createGain();
+          gain.gain.value = SPEAKER_GAIN;
+          source.connect(gain).connect(ctx.destination);
+          remoteRef.current = { ctx, gain };
+        }
+      }
+      if (remoteRef.current) {
+        remoteRef.current.gain.gain.value = SPEAKER_GAIN;
+        audio.muted = true;
+      } else {
+        // No graph: the element at full volume is the loudest we can go.
+        audio.muted = false;
+        audio.volume = 1;
+      }
+    } catch {
+      audio.muted = false;
+      audio.volume = 1;
+    }
+  }, []);
+
   const flushCandidates = useCallback(async () => {
     const pc = pcRef.current;
     if (!pc?.remoteDescription) return;
@@ -241,6 +314,8 @@ export function useSupportCall({
       const audio = ensureAudio();
       audio.srcObject = event.streams[0];
       void audio.play().catch(() => {});
+      // Apply the current speaker choice to the freshly attached stream.
+      applySpeaker(speakerRef.current);
     };
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === "connected" && !startedAt.current) {
@@ -254,7 +329,7 @@ export function useSupportCall({
       if (pc.connectionState === "failed") finish("Voice call failed");
     };
     return pc;
-  }, [apply, ensureAudio, finish, sendSignal]);
+  }, [apply, applySpeaker, ensureAudio, finish, sendSignal]);
 
   const sendOffer = useCallback(() => {
     const pc = pcRef.current;
@@ -358,6 +433,16 @@ export function useSupportCall({
     else stopRingtone();
     if (state === "connected") playCallConnectedSound();
     else if (previousState.current === "connected") playCallEndedSound();
+
+    // A ringing call also rings through the phone's notification. Once the call
+    // is answered (or over) that background ring has to stop.
+    if ((state === "incoming" || state === "calling") && callId.current) {
+      callTagRef.current = `support-call-${callId.current}`;
+    } else if (callTagRef.current) {
+      notifyServiceWorkerCallEnded(callTagRef.current);
+      callTagRef.current = null;
+    }
+
     previousState.current = state;
   }, [state]);
 
@@ -469,9 +554,20 @@ export function useSupportCall({
     setMuted(!track.enabled);
   }, []);
 
+  const toggleSpeaker = useCallback(() => applySpeaker(!speakerRef.current), [applySpeaker]);
+
+  // A live call must survive a locked screen or a backgrounded app: keep the
+  // page awake and tell the OS it is ongoing audio until the call ends.
+  useEffect(() => {
+    if (state === "idle") return;
+    const background = keepCallInBackground(peerName, hangup);
+    return () => background.stop();
+  }, [state, peerName, hangup]);
+
   return {
     state,
     muted,
+    speaker,
     seconds,
     error,
     peerName,
@@ -481,6 +577,7 @@ export function useSupportCall({
     declineCall,
     hangup,
     toggleMute,
+    toggleSpeaker,
   };
 }
 

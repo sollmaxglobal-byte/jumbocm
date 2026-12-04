@@ -1,4 +1,4 @@
-import { Mic, MicOff, Phone, PhoneOff } from "lucide-react";
+import { Mic, MicOff, Phone, PhoneOff, Volume1, Volume2 } from "lucide-react";
 import type { CallState } from "@/hooks/useSupportCall";
 
 function CallAction({
@@ -39,21 +39,25 @@ export function SupportCallOverlay({
   peerName,
   seconds,
   muted,
+  speaker,
   error,
   onAccept,
   onDecline,
   onHangup,
   onToggleMute,
+  onToggleSpeaker,
 }: {
   state: CallState;
   peerName: string;
   seconds: number;
   muted: boolean;
+  speaker: boolean;
   error: string | null;
   onAccept: () => void;
   onDecline: () => void;
   onHangup: () => void;
   onToggleMute: () => void;
+  onToggleSpeaker: () => void;
 }) {
   if (state === "idle") return null;
 
@@ -68,8 +72,7 @@ export function SupportCallOverlay({
     <div
       className="fixed inset-0 z-[90] flex flex-col text-[#E9EDEF]"
       style={{
-        background:
-          "radial-gradient(120% 70% at 50% 0%, #123A32 0%, #0B141A 58%, #070C10 100%)",
+        background: "radial-gradient(120% 70% at 50% 0%, #123A32 0%, #0B141A 58%, #070C10 100%)",
       }}
     >
       <div className="pt-[calc(env(safe-area-inset-top)+1.5rem)] text-center">
@@ -105,7 +108,7 @@ export function SupportCallOverlay({
         ) : null}
       </div>
 
-      <div className="flex items-start justify-center gap-10 pb-[calc(env(safe-area-inset-bottom)+2.5rem)]">
+      <div className="flex items-start justify-center gap-8 pb-[calc(env(safe-area-inset-bottom)+2.5rem)]">
         {state === "incoming" ? (
           <>
             <CallAction label="Decline" tone="danger" onClick={onDecline}>
@@ -123,6 +126,13 @@ export function SupportCallOverlay({
               onClick={onToggleMute}
             >
               {muted ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
+            </CallAction>
+            <CallAction
+              label="Speaker"
+              tone={speaker ? "active" : "neutral"}
+              onClick={onToggleSpeaker}
+            >
+              {speaker ? <Volume2 className="h-6 w-6" /> : <Volume1 className="h-6 w-6" />}
             </CallAction>
             <CallAction label="End call" tone="danger" onClick={onHangup}>
               <PhoneOff className="h-6 w-6" />
