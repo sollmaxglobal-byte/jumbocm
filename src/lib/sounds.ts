@@ -192,77 +192,101 @@ export function playCallEndedSound() {
   tone(ctx, { freq: 587.33, at: at + 0.12, duration: 0.26, level: 0.08, partials: [1, 2] });
 }
 
-/** One ring cycle: the classic dual tone, a soft tremolo and a bright sparkle. */
+/** One incoming ring cycle: a bright, warm bell phrase with a soft echo. */
 function ringCycle(ctx: AudioContext, at: number, level: number) {
   const master = ctx.createGain();
-  master.gain.setValueAtTime(0.0001, at);
-  master.gain.exponentialRampToValueAtTime(level, at + 0.035);
-  master.gain.setValueAtTime(level, at + 1.3);
-  master.gain.exponentialRampToValueAtTime(0.0001, at + 1.55);
+  master.gain.setValueAtTime(level, at);
   master.connect(output(ctx));
   ringGains.push(master);
 
-  const tremolo = ctx.createGain();
-  tremolo.gain.value = 0.72;
-  const lfo = ctx.createOscillator();
-  lfo.type = "sine";
-  lfo.frequency.value = 18;
-  const depth = ctx.createGain();
-  depth.gain.value = 0.26;
-  lfo.connect(depth).connect(tremolo.gain);
-  tremolo.connect(master);
-  lfo.start(at);
-  lfo.stop(at + 1.7);
+  // A short echo tail so the phrase rings out like a real phone, not a beep.
+  const delay = ctx.createDelay(0.8);
+  delay.delayTime.value = 0.24;
+  const feedback = ctx.createGain();
+  feedback.gain.value = 0.24;
+  const wet = ctx.createGain();
+  wet.gain.value = 0.34;
+  delay.connect(feedback).connect(delay);
+  delay.connect(wet).connect(master);
 
-  for (const freq of [440, 480]) {
-    const osc = ctx.createOscillator();
-    osc.type = "sine";
-    osc.frequency.value = freq;
-    const mix = ctx.createGain();
-    mix.gain.value = 0.45;
-    osc.connect(mix).connect(tremolo);
-    osc.start(at);
-    osc.stop(at + 1.7);
-  }
+  /** A struck bell note: triangle body plus airy sine partials. */
+  const bell = (freq: number, offset: number, duration: number, noteLevel: number) => {
+    tone(ctx, {
+      freq,
+      at: at + offset,
+      duration,
+      level: noteLevel,
+      type: "triangle",
+      partials: [1, 2, 3],
+      attack: 0.008,
+      destination: master,
+    });
+    tone(ctx, {
+      freq,
+      at: at + offset,
+      duration: duration * 0.9,
+      level: noteLevel * 0.5,
+      type: "sine",
+      partials: [1, 2, 4],
+      attack: 0.006,
+      destination: delay,
+    });
+  };
 
-  // A short high ping so it reads as a smartphone ring, not a landline.
-  const sparkle = ctx.createOscillator();
-  sparkle.type = "triangle";
-  sparkle.frequency.value = 1318.5;
-  const sparkleGain = ctx.createGain();
-  sparkleGain.gain.setValueAtTime(0.0001, at);
-  sparkleGain.gain.exponentialRampToValueAtTime(0.06, at + 0.05);
-  sparkleGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.55);
-  sparkle.connect(sparkleGain).connect(master);
-  sparkle.start(at);
-  sparkle.stop(at + 0.6);
+  // Rising phrase (C6 → E6 → G6) answered by a gentle fall back home.
+  bell(1046.5, 0, 0.5, 0.26);
+  bell(1318.51, 0.14, 0.5, 0.23);
+  bell(1567.98, 0.28, 0.85, 0.21);
+  bell(1318.51, 0.9, 0.45, 0.15);
+  bell(1046.5, 1.04, 0.95, 0.18);
+
+  // Warm body an octave and a half down: full on a small phone speaker.
+  tone(ctx, {
+    freq: 261.63,
+    at,
+    duration: 1.95,
+    level: 0.07,
+    partials: [1, 2],
+    destination: master,
+  });
+  // A quiet octave shimmer marks it as a smartphone ring.
+  tone(ctx, { freq: 2093, at: at + 0.28, duration: 0.5, level: 0.03, destination: master });
 }
 
-/** Ringback the caller hears: a single soft tone, 1 s on, 2 s off. */
+/** One preview cycle, so the customer can hear the ringtone in Settings. */
+export function previewRingtone() {
+  if (typeof window === "undefined") return;
+  stopRingtone();
+  const ctx = ensureContext();
+  if (!ctx) return;
+  ringCycle(ctx, ctx.currentTime + 0.02, getSoundVolume());
+}
+
+/** Ringback the caller hears: the familiar double tone, 1 s on, 2 s off. */
 function ringbackCycle(ctx: AudioContext, at: number) {
-  const level = 0.11 * getSoundVolume();
+  const level = 0.22 * getSoundVolume();
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(level, at + 0.05);
-  gain.gain.setValueAtTime(level, at + 0.85);
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + 1);
+  gain.gain.exponentialRampToValueAtTime(level, at + 0.06);
+  gain.gain.setValueAtTime(level, at + 0.9);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.05);
   gain.connect(output(ctx));
   ringGains.push(gain);
 
-  const osc = ctx.createOscillator();
-  osc.type = "sine";
-  osc.frequency.value = 425;
-  const harmonic = ctx.createOscillator();
-  harmonic.type = "sine";
-  harmonic.frequency.value = 850;
-  const harmonicGain = ctx.createGain();
-  harmonicGain.gain.value = 0.18;
-  osc.connect(gain);
-  harmonic.connect(harmonicGain).connect(gain);
-  osc.start(at);
-  harmonic.start(at);
-  osc.stop(at + 1.05);
-  harmonic.stop(at + 1.05);
+  for (const [freq, mix] of [
+    [440, 0.5],
+    [480, 0.5],
+    [880, 0.07],
+  ] as const) {
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    const voice = ctx.createGain();
+    voice.gain.value = mix;
+    osc.connect(voice).connect(gain);
+    osc.start(at);
+    osc.stop(at + 1.1);
+  }
 }
 
 /** Starts the ring loop. Incoming calls ring; outgoing calls ring back. */
@@ -280,10 +304,11 @@ export function startRingtone(kind: RingKind = "incoming") {
     ringGains = [];
     const at = current.currentTime + 0.02;
     if (kind === "incoming") {
-      ringCycle(current, at, 0.2 * getSoundVolume());
+      // Full-scale ringtone: the master bus still applies the customer's volume.
+      ringCycle(current, at, getSoundVolume());
       if ("vibrate" in navigator) {
         try {
-          navigator.vibrate([450, 200, 450]);
+          navigator.vibrate([500, 220, 500, 220, 500]);
         } catch {
           /* vibration is optional */
         }
@@ -294,7 +319,7 @@ export function startRingtone(kind: RingKind = "incoming") {
   };
 
   burst();
-  ringTimer = window.setInterval(burst, kind === "incoming" ? 3000 : 3000);
+  ringTimer = window.setInterval(burst, kind === "incoming" ? 2800 : 3000);
 }
 
 /** Silences the ring loop immediately, without a click. */
@@ -314,8 +339,9 @@ export function stopRingtone() {
   }
   ringKind = null;
   const ctx = context;
+  const stopping = ringGains;
   if (ctx) {
-    for (const gain of ringGains) {
+    for (const gain of stopping) {
       try {
         gain.gain.cancelScheduledValues(ctx.currentTime);
         gain.gain.setValueAtTime(0, ctx.currentTime);
@@ -325,4 +351,16 @@ export function stopRingtone() {
     }
   }
   ringGains = [];
+  if (stopping.length) {
+    // Let the mute land, then free the nodes so the echo cannot linger.
+    window.setTimeout(() => {
+      for (const gain of stopping) {
+        try {
+          gain.disconnect();
+        } catch {
+          /* already disconnected */
+        }
+      }
+    }, 120);
+  }
 }

@@ -64,6 +64,47 @@ async function focusedClient() {
   return all.find((client) => client.focused) || null;
 }
 
+/* An incoming call keeps ringing: the notification is re-shown with a fresh
+   alert every couple of seconds, like a phone ringtone, until the call is
+   answered, declined, or the caller gives up. */
+const CALL_RING_MS = 2600;
+const CALL_RING_FOR = 40000;
+const ringingCalls = new Map();
+
+/** The page reports that the call was answered or ended, so ringing stops. */
+self.addEventListener("message", (event) => {
+  const data = event.data || {};
+  if (data.type !== "call-ended" || !data.tag) return;
+  const entry = ringingCalls.get(data.tag);
+  if (entry) entry.stop = true;
+  ringingCalls.delete(data.tag);
+  event.waitUntil(
+    self.registration
+      .getNotifications({ tag: data.tag })
+      .then((list) => list.forEach((notification) => notification.close()))
+      .catch(() => {}),
+  );
+});
+
+/** Rings an incoming call until it is answered, declined, or times out. */
+async function ringCall(title, options, payload) {
+  const tag = payload.tag || `support-call-${payload.callId || Date.now()}`;
+  const entry = { stop: false };
+  ringingCalls.set(tag, entry);
+  const deadline = Date.now() + CALL_RING_FOR;
+  try {
+    while (!entry.stop && Date.now() < deadline) {
+      await self.registration.showNotification(title, { ...options, tag, renotify: true });
+      if (entry.stop) break;
+      // Answered inside the app (the page is focused again): stop ringing.
+      if (await focusedClient()) break;
+      await new Promise((resolve) => setTimeout(resolve, CALL_RING_MS));
+    }
+  } finally {
+    if (ringingCalls.get(tag) === entry) ringingCalls.delete(tag);
+  }
+}
+
 /** Declines a ringing call without opening the app. */
 async function declineCall(payload) {
   if (!payload.topic || !payload.callId || !payload.token) return;
@@ -99,8 +140,11 @@ self.addEventListener("push", (event) => {
 
       const isCall = payload.kind === "call";
       const title = (payload.title || "").trim() || "JumboCM";
-      const body = (payload.body || "").trim() || "Open JumboCM for the latest update.";
-      await self.registration.showNotification(title, {
+      const body =
+        (payload.body || "").trim() ||
+        (isCall ? "Incoming voice call" : "Open JumboCM for the latest update.");
+
+      const options = {
         body,
         icon: payload.icon,
         badge: payload.badge,
@@ -112,7 +156,7 @@ self.addEventListener("push", (event) => {
         renotify: payload.renotify,
         timestamp: payload.timestamp,
         requireInteraction: isCall || payload.requireInteraction,
-        vibrate: payload.vibrate || (isCall ? [600, 300, 600, 300, 600] : [200, 100, 200]),
+        vibrate: payload.vibrate || (isCall ? [500, 220, 500, 220, 500] : [200, 100, 200]),
         // A ringing call offers the two choices a phone call does.
         actions: isCall
           ? [
@@ -130,7 +174,13 @@ self.addEventListener("push", (event) => {
           topic: payload.topic,
           token: payload.token,
         },
-      });
+      };
+
+      if (isCall) {
+        await ringCall(title, options, payload);
+        return;
+      }
+      await self.registration.showNotification(title, options);
     })(),
   );
 });
@@ -139,6 +189,12 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data || {};
   const isCall = data.kind === "call";
+  // The tap settles the notification, so the ring loop must stop.
+  if (isCall && data.tag) {
+    const entry = ringingCalls.get(data.tag);
+    if (entry) entry.stop = true;
+    ringingCalls.delete(data.tag);
+  }
   // Tapping the body just opens the app (it keeps ringing there); only the
   // "Answer" button accepts the call straight away.
   const target =

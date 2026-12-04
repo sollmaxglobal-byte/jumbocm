@@ -89,12 +89,7 @@ export function pushSupported() {
 }
 
 export type PushStatus =
-  | "ready"
-  | "needs-install"
-  | "denied"
-  | "embedded"
-  | "unsupported"
-  | "unconfigured";
+  "ready" | "needs-install" | "denied" | "embedded" | "unsupported" | "unconfigured";
 
 /** True when the app runs inside another page (the editor preview window). */
 export function embeddedInFrame() {
@@ -320,4 +315,21 @@ export async function pushEnabled() {
 export function pushPermission() {
   if (!pushSupported()) return "unsupported" as const;
   return Notification.permission;
+}
+
+/**
+ * Tells the service worker a call is no longer ringing (answered or ended), so
+ * the background ringtone notification stops instead of ringing on.
+ */
+export function notifyServiceWorkerCallEnded(tag: string) {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator) || !tag) return;
+  const message = { type: "call-ended", tag };
+  try {
+    navigator.serviceWorker.controller?.postMessage(message);
+    void navigator.serviceWorker.ready
+      .then((registration) => registration.active?.postMessage(message))
+      .catch(() => {});
+  } catch {
+    // No worker yet: the notification stops on its own after its ring window.
+  }
 }

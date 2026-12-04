@@ -26,11 +26,13 @@ export function SupportCallProvider({ role, children }: { role: CallRole; childr
         peerName={call.peerName}
         seconds={call.seconds}
         muted={call.muted}
+        speaker={call.speaker}
         error={call.error}
         onAccept={() => void call.acceptCall()}
         onDecline={call.declineCall}
         onHangup={call.hangup}
         onToggleMute={call.toggleMute}
+        onToggleSpeaker={call.toggleSpeaker}
       />
     </SupportCallContext.Provider>
   );
