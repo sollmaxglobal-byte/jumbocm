@@ -2,13 +2,12 @@ import { useEffect, useRef } from "react";
 import { format, isSameDay, isToday, isYesterday } from "date-fns";
 import { ArrowLeft, Check, CheckCheck, Headphones, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useSupportCall } from "@/hooks/useSupportCall";
 import { useSupportThread, type SupportMessage, type SupportRole } from "@/hooks/useSupportChat";
 import { useSupportPresence } from "@/hooks/useSupportPresence";
 import { useSupportTyping } from "@/hooks/useSupportTyping";
 import { presenceLabel } from "@/lib/presence-format";
 import { SupportAttachment } from "./SupportAttachment";
-import { SupportCallOverlay } from "./SupportCallOverlay";
+import { useSupportCallCenter } from "@/hooks/useSupportCallCenter";
 import { SupportComposer } from "./SupportComposer";
 
 /**
@@ -101,8 +100,10 @@ export function SupportChat({
   /** Shows a back arrow that leaves the conversation. */
   onBack?: () => void;
 }) {
-  const { messages, loading, error, sendText, sendAttachment, logCall, markRead } =
-    useSupportThread(conversationId, role);
+  const { messages, loading, error, sendText, sendAttachment, markRead } = useSupportThread(
+    conversationId,
+    role,
+  );
   const presence = useSupportPresence(role, peerUserId);
   const typing = useSupportTyping(conversationId);
   // Typing / recording wins over "Online", like a messaging app's header.
@@ -112,7 +113,7 @@ export function SupportChat({
       : typing.peerActivity === "typing"
         ? "typing…"
         : presenceLabel(presence.online, presence.lastSeenAt);
-  const call = useSupportCall({ conversationId, onLog: logCall });
+  const call = useSupportCallCenter();
   const scroll = useRef<HTMLDivElement | null>(null);
   const readFlag = role === "user" ? "read_by_user" : "read_by_admin";
   const unread = messages.filter(
@@ -183,7 +184,13 @@ export function SupportChat({
           aria-label="Start voice call"
           disabled={!conversationId || call.state !== "idle"}
           className="h-10 w-10 shrink-0 rounded-full bg-transparent text-[#AEBAC1] hover:bg-white/10 hover:text-white disabled:opacity-40"
-          onClick={() => void call.startCall()}
+          onClick={() =>
+            void call.startCall({
+              conversationId: conversationId as string,
+              peerName,
+              customerId: peerUserId,
+            })
+          }
         >
           <Phone className="h-5 w-5" />
         </Button>
@@ -241,18 +248,6 @@ export function SupportChat({
           onActivity={typing.notify}
         />
       </div>
-
-      <SupportCallOverlay
-        state={call.state}
-        peerName={peerName}
-        seconds={call.seconds}
-        muted={call.muted}
-        error={call.error}
-        onAccept={() => void call.acceptCall()}
-        onDecline={call.declineCall}
-        onHangup={call.hangup}
-        onToggleMute={call.toggleMute}
-      />
     </div>
   );
 }

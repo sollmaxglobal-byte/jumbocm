@@ -18,6 +18,13 @@ export type WebPushPayload = {
   vibrate?: number[];
   conversationId?: string;
   kind?: string;
+  /** Where "Answer" on a call notification takes the callee. */
+  answerUrl?: string;
+  /** Identifies one ring, so the notification and the call agree. */
+  callId?: string;
+  /** The callee's realtime channel, for declining from the notification. */
+  topic?: string;
+  token?: string;
 };
 
 const SEED_LABEL = "jumbocm-web-push-v1";

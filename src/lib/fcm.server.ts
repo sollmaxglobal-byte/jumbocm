@@ -13,6 +13,10 @@ export type FcmPayload = {
   vibrate?: number[];
   conversationId?: string;
   kind?: string;
+  answerUrl?: string;
+  callId?: string;
+  topic?: string;
+  token?: string;
 };
 
 type ServiceAccount = { projectId: string; clientEmail: string; privateKey: string };

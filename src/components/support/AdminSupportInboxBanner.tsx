@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Headphones, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { playNotificationSound, startRingtone, stopRingtone } from "@/lib/sounds";
+import { playNotificationSound } from "@/lib/sounds";
 import { announceSupportAlert } from "@/lib/support-alert";
 
-type Banner = { title: string; body: string; call: boolean };
+type Banner = { title: string; body: string };
 
 function preview(kind: string, body: string) {
   if (kind === "voice") return "Voice message";
@@ -26,13 +26,13 @@ export function AdminSupportInboxBanner() {
   const onChat = path.startsWith("/admin/support");
   const lastAnnounce = useRef<{ body: string; at: number } | null>(null);
 
-  const announce = useCallback((call: boolean, body: string) => {
+  // Ringing is the call center's job; a banner only chimes.
+  const announce = useCallback((body: string) => {
     const now = Date.now();
     const previous = lastAnnounce.current;
     if (previous && previous.body === body && now - previous.at < 5000) return;
     lastAnnounce.current = { body, at: now };
-    if (call) startRingtone("incoming");
-    else playNotificationSound();
+    playNotificationSound();
   }, []);
 
   const customerName = useCallback(async (conversationId: string) => {
@@ -52,10 +52,10 @@ export function AdminSupportInboxBanner() {
   }, []);
 
   const show = useCallback(
-    (title: string, body: string, call: boolean) => {
+    (title: string, body: string) => {
       if (onChat) return;
-      setBanner({ title, body, call });
-      announce(call, body);
+      setBanner({ title, body });
+      announce(body);
     },
     [onChat, announce],
   );
@@ -76,9 +76,7 @@ export function AdminSupportInboxBanner() {
           };
           if (row.sender_role !== "user" || !row.conversation_id) return;
           const body = preview(row.kind ?? "text", row.body ?? "");
-          void customerName(row.conversation_id).then((name) =>
-            show(name, body, row.kind === "call"),
-          );
+          void customerName(row.conversation_id).then((name) => show(name, body));
         },
       )
       .subscribe();
@@ -96,11 +94,9 @@ export function AdminSupportInboxBanner() {
         payload?: { title?: string; body?: string; kind?: string };
       } | null;
       if (data?.type !== "support-push" || !data.payload) return;
-      show(
-        data.payload.title || "Customer",
-        data.payload.body || "New message",
-        data.payload.kind === "call",
-      );
+      // An incoming call has its own full-screen screen, not a banner.
+      if (data.payload.kind === "call") return;
+      show(data.payload.title || "Customer", data.payload.body || "New message");
     };
     navigator.serviceWorker.addEventListener("message", onMessage);
     return () => navigator.serviceWorker.removeEventListener("message", onMessage);
@@ -112,21 +108,13 @@ export function AdminSupportInboxBanner() {
 
   useEffect(() => {
     if (!banner) return;
-    const timer = setTimeout(() => {
-      stopRingtone();
-      setBanner(null);
-    }, 6000);
+    const timer = setTimeout(() => setBanner(null), 6000);
     return () => clearTimeout(timer);
   }, [banner]);
 
-  useEffect(() => () => stopRingtone(), []);
-
   if (!banner) return null;
 
-  const dismiss = () => {
-    stopRingtone();
-    setBanner(null);
-  };
+  const dismiss = () => setBanner(null);
 
   const open = () => {
     dismiss();
@@ -151,9 +139,7 @@ export function AdminSupportInboxBanner() {
           <span className="block truncate text-[13px] font-semibold text-white">
             {banner.title}
           </span>
-          <span className="block truncate text-xs text-white/70">
-            {banner.call ? "Incoming voice call…" : banner.body}
-          </span>
+          <span className="block truncate text-xs text-white/70">{banner.body}</span>
         </span>
         <button
           type="button"
