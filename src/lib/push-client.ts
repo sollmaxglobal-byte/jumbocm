@@ -88,7 +88,22 @@ export function pushSupported() {
   );
 }
 
-export type PushStatus = "ready" | "needs-install" | "denied" | "unsupported" | "unconfigured";
+export type PushStatus =
+  | "ready"
+  | "needs-install"
+  | "denied"
+  | "embedded"
+  | "unsupported"
+  | "unconfigured";
+
+/** True when the app runs inside another page (the editor preview window). */
+export function embeddedInFrame() {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
 
 /** Why push can or cannot be turned on right now, in the order that matters to the user. */
 export function pushStatus(): PushStatus {
@@ -96,7 +111,11 @@ export function pushStatus(): PushStatus {
   if (!pushSupported()) return "unsupported";
   // iPhone/iPad only deliver web push to apps added to the Home Screen.
   if (isIos() && !isStandalone()) return "needs-install";
-  if (Notification.permission === "denied") return "denied";
+  if (Notification.permission === "denied") {
+    // A frame the host did not allow notifications in reports "denied" without
+    // ever asking, so send the user to the app's own window instead of settings.
+    return embeddedInFrame() ? "embedded" : "denied";
+  }
   return "ready";
 }
 
