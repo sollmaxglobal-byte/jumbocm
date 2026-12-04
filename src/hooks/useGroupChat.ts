@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { playMessageSound } from "@/lib/sounds";
+import { playNotificationSound } from "@/lib/sounds";
 
 export type GroupRole = "user" | "admin";
 
@@ -116,7 +116,7 @@ export function useGroupChat() {
         { event: "INSERT", schema: "public", table: "group_messages" },
         (payload) => {
           const row = payload.new as unknown as GroupMessage;
-          if (row.sender_id !== user.id && !seen.current.has(row.id)) playMessageSound();
+          if (row.sender_id !== user.id && !seen.current.has(row.id)) playNotificationSound();
           upsert(row);
         },
       )

@@ -81,10 +81,18 @@ function ConfirmInvestment() {
   const totalProfit = plan ? dailyProfit * plan.duration_days : 0;
   const totalReturn = amount + totalProfit;
 
-  /** Wallet can't cover the amount: send the customer to deposit it instead. */
+  /**
+   * Wallet can't cover the amount: send the customer straight to the payment
+   * page with the missing amount already filled in, and with this plan attached
+   * so it activates as soon as the deposit is approved.
+   */
   function activateOrDeposit() {
+    if (!plan) return;
     if (insufficient) {
-      navigate({ to: "/dashboard/deposit", search: { amount } });
+      navigate({
+        to: "/dashboard/deposit",
+        search: { amount: Math.max(1, amount - balance), plan: plan.id, need: amount },
+      });
       return;
     }
     void confirm();
@@ -218,15 +226,16 @@ function ConfirmInvestment() {
               value={formatXAF(totalProfit)}
               accent
             />
+            <Row label={t("Capital returned at expiry")} value={formatXAF(amount)} />
             <div className="border-t border-dashed border-border pt-3">
               <div className="flex items-end justify-between">
                 <span className="text-xs text-muted-foreground">{t("Total back")}</span>
                 <div className="text-right">
                   <p className="text-xl font-bold leading-none tabular-nums text-foreground">
-                    {formatUSD(totalReturn)}
+                    {formatXAF(totalReturn)}
                   </p>
                   <p className="mt-1 text-[10px] tabular-nums text-muted-foreground">
-                    ≈ {formatXAF(totalReturn)}
+                    ≈ {formatUSD(totalReturn)}
                   </p>
                 </div>
               </div>
@@ -256,12 +265,9 @@ function ConfirmInvestment() {
                 amount: formatXAF(amount - balance),
               })}
             </p>
-            <Button
-              onClick={() => navigate({ to: "/dashboard/deposit", search: { amount } })}
-              className="mt-3 w-full rounded-xl bg-warning text-white hover:bg-warning/90"
-            >
-              {t("Go to deposit")}
-            </Button>
+            <p className="mt-1 text-muted-foreground">
+              {t("Continue to pay it now — the plan activates as soon as the payment is approved.")}
+            </p>
           </div>
         )}
 
@@ -283,7 +289,7 @@ function ConfirmInvestment() {
                 <Loader2 className="mr-1 h-4 w-4 animate-spin" /> {t("Processing…")}
               </>
             ) : insufficient ? (
-              t("Deposit & invest")
+              t("Pay {amount} & activate", { amount: formatXAF(amount - balance) })
             ) : (
               t("Confirm investment")
             )}

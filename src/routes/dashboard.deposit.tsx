@@ -12,6 +12,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/hooks/useI18n";
 import { NumericKeypad } from "@/components/NumericKeypad";
 import { MethodPaymentScreen } from "@/components/deposit/MethodPaymentScreen";
+import { rememberPendingPlan } from "@/hooks/usePendingPlan";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -21,6 +22,10 @@ export const Route = createFileRoute("/dashboard/deposit")({
   validateSearch: z.object({
     amount: z.coerce.number().optional(),
     upgrade: z.string().optional(),
+    // `plan` + `need` carry the investment plan this payment is funding, so the
+    // plan activates automatically once the deposit is approved.
+    plan: z.string().optional(),
+    need: z.coerce.number().optional(),
   }),
   component: DepositPage,
 });
@@ -95,7 +100,12 @@ function DepositPage() {
   const { user } = useAuth();
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { amount: presetAmount, upgrade: upgradeId } = Route.useSearch();
+  const {
+    amount: presetAmount,
+    upgrade: upgradeId,
+    plan: planId,
+    need: planNeed,
+  } = Route.useSearch();
   const [amount, setAmount] = useState(presetAmount ? String(Math.round(presetAmount)) : "");
   const [method, setMethod] = useState<MethodId | null>(null);
   const [reference] = useState(makeReference);
@@ -117,6 +127,20 @@ function DepositPage() {
   const checkCharge = useServerFn(checkKorapayDeposit);
   const startCrypto = useServerFn(startNowpaymentsDeposit);
   const [cryptoBusy, setCryptoBusy] = useState(false);
+  const [planName, setPlanName] = useState("");
+
+  // Name of the investment plan this payment funds, shown in the banner.
+  useEffect(() => {
+    if (!planId) return;
+    let mounted = true;
+    void (async () => {
+      const { data } = await supabase.from("plans").select("name").eq("id", planId).maybeSingle();
+      if (mounted && data?.name) setPlanName(data.name);
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [planId]);
 
   /** Ties this payment to the pending plan upgrade so approving it completes the upgrade. */
   async function linkUpgrade(depositId?: string | null) {
@@ -131,6 +155,17 @@ function DepositPage() {
     } catch {
       // The upgrade simply stays pending; the customer can retry from the upgrade page.
     }
+  }
+
+  /** Remembers the plan this payment funds, so approval activates it. */
+  function rememberPlan(depositId?: string | null) {
+    if (!planId || !depositId) return;
+    rememberPendingPlan({
+      planId,
+      planName,
+      need: Number(planNeed ?? amountNumber),
+      depositId,
+    });
   }
 
   const [activeMethods, setActiveMethods] = useState<Method[]>([]);
@@ -175,11 +210,15 @@ function DepositPage() {
             .eq("id", 1)
             .maybeSingle(),
         ]);
-      if (mounted && settingsData)
+      if (mounted && settingsData) {
         setSettings({
           ...(settingsData as Settings),
           nowpayments_enabled: Boolean(cryptoData?.nowpayments_enabled),
         });
+        // A prefilled shortfall can sit below the deposit minimum; pay the minimum.
+        const min = Number(settingsData.deposit_min_amount ?? fallbackSettings.deposit_min_amount);
+        if (presetAmount && presetAmount < min) setAmount(String(min));
+      }
       if (mounted && methodsData)
         setActiveMethods(
           methodsData
@@ -198,7 +237,7 @@ function DepositPage() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [presetAmount]);
 
   useEffect(() => {
     if (step === 2 && activeMethods.length === 1 && !settings.korapay_enabled)
@@ -303,6 +342,7 @@ function DepositPage() {
     try {
       const res = await startCharge({ data: { amount: amountNumber, phone } });
       setChargeId(res.depositId);
+      rememberPlan(res.depositId);
       await linkUpgrade(res.depositId);
       if (res.status === "success") {
         navigate({ to: "/deposit-pending/$id", params: { id: res.depositId } });
@@ -322,6 +362,7 @@ function DepositPage() {
     setCryptoBusy(true);
     try {
       const res = await startCrypto({ data: { amount: amountNumber } });
+      rememberPlan(res.depositId);
       await linkUpgrade(res.depositId);
       window.location.href = res.invoiceUrl;
     } catch (error) {
@@ -358,6 +399,7 @@ function DepositPage() {
         .single();
       if (error) throw error;
       if (!createdDeposit) throw new Error("Deposit was created without an ID.");
+      rememberPlan(createdDeposit.id);
       await linkUpgrade(createdDeposit.id);
       toast.success(t("Proof uploaded successfully"));
       navigate({ to: "/deposit-pending/$id", params: { id: createdDeposit.id } });
@@ -434,6 +476,25 @@ function DepositPage() {
                 {t(
                   "Plan upgrade — pay {amount} FCFA to complete it. Your investment moves to the new plan automatically once this deposit is approved.",
                   { amount: money(presetAmount ?? 0) },
+                )}
+              </div>
+            )}
+
+            {planId && (
+              <div
+                className="rounded-2xl border px-3 py-2 text-[12px] leading-snug"
+                style={{
+                  borderColor: "#00C389",
+                  background: "rgba(0,195,137,0.08)",
+                  color: "#00C389",
+                }}
+              >
+                {t(
+                  "Paying {amount} FCFA towards {plan}. Your plan activates automatically once this deposit is approved.",
+                  {
+                    amount: money(amountNumber),
+                    plan: planName || t("your investment plan"),
+                  },
                 )}
               </div>
             )}

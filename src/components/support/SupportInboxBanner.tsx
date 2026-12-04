@@ -3,7 +3,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Headphones, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSupportUnread } from "@/hooks/useSupportChat";
-import { playMessageSound, startRingtone, stopRingtone } from "@/lib/sounds";
+import { playNotificationSound, startRingtone, stopRingtone } from "@/lib/sounds";
 import { announceSupportAlert } from "@/lib/support-alert";
 
 type Banner = { title: string; body: string; call: boolean };
@@ -27,7 +27,7 @@ export function SupportInboxBanner() {
     if (previous && previous.body === body && now - previous.at < 5000) return;
     lastAnnounce.current = { body, at: now };
     if (call) startRingtone("incoming");
-    else playMessageSound();
+    else playNotificationSound();
   }, []);
 
   // Live message while the app is open on another dashboard screen.

@@ -15,6 +15,36 @@ let ringKind: RingKind | null = null;
 let ringGains: GainNode[] = [];
 let lastMessageSound = 0;
 
+const VOLUME_KEY = "jumbocm_sound_volume";
+const DEFAULT_VOLUME = 0.8;
+
+/** The customer's alert volume (0–1), shared by the chime and the ringtone. */
+export function getSoundVolume(): number {
+  if (typeof window === "undefined") return DEFAULT_VOLUME;
+  try {
+    const raw = window.localStorage.getItem(VOLUME_KEY);
+    if (raw === null) return DEFAULT_VOLUME;
+    const value = Number(raw);
+    if (!Number.isFinite(value)) return DEFAULT_VOLUME;
+    return Math.min(1, Math.max(0, value));
+  } catch {
+    return DEFAULT_VOLUME;
+  }
+}
+
+/** Stores the alert volume and applies it to the live audio bus. */
+export function setSoundVolume(value: number) {
+  const clamped = Math.min(1, Math.max(0, Number.isFinite(value) ? value : DEFAULT_VOLUME));
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(VOLUME_KEY, String(clamped));
+    } catch {
+      /* private mode: the volume lasts for this session only */
+    }
+  }
+  if (bus) bus.gain.value = 0.85 * clamped;
+}
+
 function audioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
   const ctor =
@@ -47,7 +77,7 @@ function output(ctx: AudioContext): AudioNode {
     compressor.attack.value = 0.004;
     compressor.release.value = 0.25;
     bus = ctx.createGain();
-    bus.gain.value = 0.85;
+    bus.gain.value = 0.85 * getSoundVolume();
     bus.connect(compressor).connect(ctx.destination);
   }
   return bus;
@@ -104,10 +134,12 @@ function tone(ctx: AudioContext, options: ToneOptions) {
 }
 
 /**
- * New support message: a warm F-major "ding-dong" — a soft body note, a bright
- * fifth and a quiet octave shimmer on top.
+ * The app's built-in notification sound: a bright, warm C-major arpeggio
+ * (C6 → E6 → G6) over a soft body note, with a quiet octave shimmer on top.
+ * It reads as a modern smartphone alert without being shrill, and every note
+ * decays exponentially so nothing clicks.
  */
-export function playMessageSound() {
+export function playNotificationSound() {
   if (typeof window === "undefined") return;
   const now = Date.now();
   // One chime per burst, even when several events land together.
@@ -116,10 +148,12 @@ export function playMessageSound() {
   const ctx = ensureContext();
   if (!ctx) return;
   const at = ctx.currentTime + 0.02;
-  tone(ctx, { freq: 174.61, at, duration: 0.38, level: 0.07, partials: [1, 2] });
-  tone(ctx, { freq: 698.46, at, duration: 0.5, level: 0.17, partials: [1, 2, 3] });
-  tone(ctx, { freq: 1046.5, at: at + 0.12, duration: 0.72, level: 0.15, partials: [1, 2] });
-  tone(ctx, { freq: 2093, at: at + 0.12, duration: 0.34, level: 0.035 });
+  // Warm body an octave-and-a-half below the melody, keeps it full on phone speakers.
+  tone(ctx, { freq: 261.63, at, duration: 0.5, level: 0.06, partials: [1, 2] });
+  tone(ctx, { freq: 1046.5, at, duration: 0.46, level: 0.16, partials: [1, 2] });
+  tone(ctx, { freq: 1318.51, at: at + 0.085, duration: 0.52, level: 0.15, partials: [1, 2] });
+  tone(ctx, { freq: 1567.98, at: at + 0.17, duration: 0.85, level: 0.14, partials: [1, 2, 3] });
+  tone(ctx, { freq: 3135.96, at: at + 0.17, duration: 0.42, level: 0.03 });
 }
 
 /** Soft confirmation blip when the user's own message leaves the device. */
@@ -206,10 +240,11 @@ function ringCycle(ctx: AudioContext, at: number, level: number) {
 
 /** Ringback the caller hears: a single soft tone, 1 s on, 2 s off. */
 function ringbackCycle(ctx: AudioContext, at: number) {
+  const level = 0.11 * getSoundVolume();
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(0.11, at + 0.05);
-  gain.gain.setValueAtTime(0.11, at + 0.85);
+  gain.gain.exponentialRampToValueAtTime(level, at + 0.05);
+  gain.gain.setValueAtTime(level, at + 0.85);
   gain.gain.exponentialRampToValueAtTime(0.0001, at + 1);
   gain.connect(output(ctx));
   ringGains.push(gain);
@@ -245,7 +280,7 @@ export function startRingtone(kind: RingKind = "incoming") {
     ringGains = [];
     const at = current.currentTime + 0.02;
     if (kind === "incoming") {
-      ringCycle(current, at, 0.2);
+      ringCycle(current, at, 0.2 * getSoundVolume());
       if ("vibrate" in navigator) {
         try {
           navigator.vibrate([450, 200, 450]);
