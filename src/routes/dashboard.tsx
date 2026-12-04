@@ -12,6 +12,7 @@ import { PushSetup } from "@/components/PushSetup";
 import { AppInstallPrompt } from "@/components/AppInstallPrompt";
 import { DashboardBottomNav } from "@/components/DashboardBottomNav";
 import { SupportInboxBanner } from "@/components/support/SupportInboxBanner";
+import { SupportCallProvider } from "@/components/support/SupportCallCenter";
 import { isStandalone } from "@/lib/push-client";
 
 export const Route = createFileRoute("/dashboard")({
@@ -65,94 +66,103 @@ function DashboardLayout() {
 
   const isActive = (to: string, exact?: boolean) => (exact ? path === to : path.startsWith(to));
 
+  // One call session for every dashboard screen: a call rings here, and it keeps
+  // running while the customer moves between pages.
+  //
   // The support chat is a full-screen conversation: no app header, side nav or
   // padding around it, so it behaves like a messaging app of its own.
   if (path === "/dashboard/support") {
     return (
-      <div className="h-[100dvh] overflow-hidden bg-[#0B141A]">
-        <Outlet />
-      </div>
+      <SupportCallProvider role="user">
+        <div className="h-[100dvh] overflow-hidden bg-[#0B141A]">
+          <Outlet />
+        </div>
+      </SupportCallProvider>
     );
   }
 
   // The dashboard home renders its own dark app shell (header + bottom nav).
   if (path === "/dashboard") {
     return (
-      <div className="app-shell min-h-screen bg-[#0A0B0D]">
-        <Outlet />
-        <SupportInboxBanner />
-        <PushSetup />
-        <AppInstallPrompt />
-      </div>
+      <SupportCallProvider role="user">
+        <div className="app-shell min-h-screen bg-[#0A0B0D]">
+          <Outlet />
+          <SupportInboxBanner />
+          <PushSetup />
+          <AppInstallPrompt />
+        </div>
+      </SupportCallProvider>
     );
   }
 
   return (
-    <div
-      className={`app-shell min-h-screen bg-background pb-24 md:pb-0 ${appMode ? "app-shell-standalone" : ""}`}
-    >
-      {/* Top bar */}
-      <header className="sticky top-0 z-30 bg-[#F5F4EF]/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-        <div className="app-header mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-          <Link to="/" className="flex items-center">
-            <img
-              src="/jumbocm-dashboard-logo.png"
-              alt="JumboCM"
-              className="h-8 w-[140px] object-contain object-left sm:h-9 sm:w-[160px]"
-            />
-          </Link>
-          <div className="flex items-center gap-1.5">
-            <Link
-              to="/dashboard/group-chat"
-              aria-label="Group chat"
-              className="grid h-8 w-8 place-items-center rounded-full text-foreground/70 transition hover:bg-muted"
-            >
-              <MessagesSquare className="h-4 w-4" />
+    <SupportCallProvider role="user">
+      <div
+        className={`app-shell min-h-screen bg-background pb-24 md:pb-0 ${appMode ? "app-shell-standalone" : ""}`}
+      >
+        {/* Top bar */}
+        <header className="sticky top-0 z-30 bg-[#F5F4EF]/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+          <div className="app-header mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
+            <Link to="/" className="flex items-center">
+              <img
+                src="/jumbocm-dashboard-logo.png"
+                alt="JumboCM"
+                className="h-8 w-[140px] object-contain object-left sm:h-9 sm:w-[160px]"
+              />
             </Link>
-            <LanguageToggle />
-            <ThemeToggle />
-            {isAdmin && (
-              <Button size="sm" variant="ghost" onClick={() => nav({ to: "/admin" })}>
-                {t("nav.admin")}
-              </Button>
-            )}
+            <div className="flex items-center gap-1.5">
+              <Link
+                to="/dashboard/group-chat"
+                aria-label="Group chat"
+                className="grid h-8 w-8 place-items-center rounded-full text-foreground/70 transition hover:bg-muted"
+              >
+                <MessagesSquare className="h-4 w-4" />
+              </Link>
+              <LanguageToggle />
+              <ThemeToggle />
+              {isAdmin && (
+                <Button size="sm" variant="ghost" onClick={() => nav({ to: "/admin" })}>
+                  {t("nav.admin")}
+                </Button>
+              )}
+            </div>
           </div>
+        </header>
+
+        <div className="app-content mx-auto flex max-w-6xl gap-6 px-3 py-4 sm:px-4 md:py-6">
+          {/* Side nav (desktop) */}
+          <aside className="hidden w-56 shrink-0 md:block">
+            <nav className="sticky top-20 flex flex-col gap-1">
+              {NAV.map((item) => {
+                const active = isActive(item.to, item.exact);
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to as never}
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                      active
+                        ? "bg-primary text-primary-foreground"
+                        : "text-foreground/70 hover:bg-muted"
+                    }`}
+                  >
+                    <item.icon className="h-4 w-4" />
+                    {t(item.label)}
+                  </Link>
+                );
+              })}
+            </nav>
+          </aside>
+
+          <main className="min-w-0 flex-1">
+            <Outlet />
+          </main>
         </div>
-      </header>
 
-      <div className="app-content mx-auto flex max-w-6xl gap-6 px-3 py-4 sm:px-4 md:py-6">
-        {/* Side nav (desktop) */}
-        <aside className="hidden w-56 shrink-0 md:block">
-          <nav className="sticky top-20 flex flex-col gap-1">
-            {NAV.map((item) => {
-              const active = isActive(item.to, item.exact);
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to as never}
-                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-                    active
-                      ? "bg-primary text-primary-foreground"
-                      : "text-foreground/70 hover:bg-muted"
-                  }`}
-                >
-                  <item.icon className="h-4 w-4" />
-                  {t(item.label)}
-                </Link>
-              );
-            })}
-          </nav>
-        </aside>
-
-        <main className="min-w-0 flex-1">
-          <Outlet />
-        </main>
+        {/* Shared app navigation — hidden during the deposit flow */}
+        {!path.startsWith("/dashboard/deposit") && <DashboardBottomNav className="md:hidden" />}
+        <SupportInboxBanner />
+        <PushSetup />
       </div>
-
-      {/* Shared app navigation — hidden during the deposit flow */}
-      {!path.startsWith("/dashboard/deposit") && <DashboardBottomNav className="md:hidden" />}
-      <SupportInboxBanner />
-      <PushSetup />
-    </div>
+    </SupportCallProvider>
   );
 }

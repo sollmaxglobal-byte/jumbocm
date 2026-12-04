@@ -108,13 +108,22 @@ export const notifySupportMessage = createServerFn({ method: "POST" })
     return { sent };
   });
 
-/** Rings the other side of the conversation when a voice call starts. */
+/**
+ * Rings the other side of the conversation when a voice call starts.
+ *
+ * The notification is the background ring: it stays on screen, buzzes like a
+ * phone call and carries Answer / Decline buttons. The token lets the service
+ * worker decline without opening the app, and the answer URL reopens the app on
+ * the conversation so the pending offer can be picked up.
+ */
 export const notifySupportCall = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { conversationId: string }) => data)
+  .validator((data: { conversationId: string; callId: string }) => data)
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { deliverToUser } = await import("@/lib/push.server");
+    const { ADMIN_CALL_INBOX, userCallInbox } = await import("@/lib/call-topics");
+    const { signCallToken } = await import("@/lib/call-signal.server");
 
     const { data: conversation } = await supabaseAdmin
       .from("support_conversations")
@@ -123,50 +132,64 @@ export const notifySupportCall = createServerFn({ method: "POST" })
       .maybeSingle();
     if (!conversation) return { sent: 0 };
 
-    const isAdminCaller = conversation.user_id !== context.userId;
-    let sent = 0;
+    const customerId = conversation.user_id as string;
+    const isAdminCaller = customerId !== context.userId;
+
+    const { data: admins } = await supabaseAdmin
+      .from("user_roles")
+      .select("user_id")
+      .eq("role", "admin");
+
+    let topic: string;
+    let title: string;
+    let url: string;
+    let answerUrl: string;
+    let audience: string[];
 
     if (isAdminCaller) {
-      const { data: admins } = await supabaseAdmin
-        .from("user_roles")
-        .select("user_id")
-        .eq("role", "admin");
       if (!adminIds(admins).includes(context.userId)) throw new Error("Forbidden");
-      const result = await deliverToUser(conversation.user_id as string, {
-        title: "JumboCM Support",
-        body: "Incoming voice call…",
-        url: "/dashboard/support",
-        tag: `support-call-${data.conversationId}`,
+      topic = userCallInbox(customerId);
+      title = "JumboCM Support";
+      answerUrl = `/dashboard/support?call=${data.conversationId}&answer=1`;
+      url = `/dashboard/support?call=${data.conversationId}`;
+      audience = [customerId];
+    } else {
+      const { data: profile } = await supabaseAdmin
+        .from("profiles")
+        .select("full_name,phone")
+        .eq("id", customerId)
+        .maybeSingle();
+      topic = ADMIN_CALL_INBOX;
+      title =
+        ((profile?.full_name as string | null) ?? "").trim() ||
+        ((profile?.phone as string | null) ?? "").trim() ||
+        "Customer";
+      answerUrl = `/admin/support?call=${data.conversationId}&answer=1`;
+      url = `/admin/support?call=${data.conversationId}`;
+      audience = adminIds(admins);
+    }
+
+    const token = signCallToken(topic, data.callId) ?? undefined;
+    let sent = 0;
+    for (const userId of audience) {
+      const result = await deliverToUser(userId, {
+        title,
+        body: "Incoming voice call — tap to answer",
+        url,
+        answerUrl,
+        tag: `support-call-${data.callId}`,
         icon: "/jumbocm-app-icon-192.png",
         renotify: true,
         requireInteraction: true,
-        vibrate: [400, 200, 400, 200, 400],
+        vibrate: [600, 300, 600, 300, 600],
         timestamp: Date.now(),
         conversationId: data.conversationId,
+        callId: data.callId,
+        topic,
+        token,
         kind: "call",
       });
-      sent = result.sent;
-    } else {
-      const { data: admins } = await supabaseAdmin
-        .from("user_roles")
-        .select("user_id")
-        .eq("role", "admin");
-      for (const admin of adminIds(admins)) {
-        const result = await deliverToUser(admin, {
-          title: "Customer",
-          body: "Incoming voice call…",
-          url: "/admin/support",
-          tag: `support-call-${data.conversationId}`,
-          icon: "/jumbocm-app-icon-192.png",
-          renotify: true,
-          requireInteraction: true,
-          vibrate: [400, 200, 400, 200, 400],
-          timestamp: Date.now(),
-          conversationId: data.conversationId,
-          kind: "call",
-        });
-        sent += result.sent;
-      }
+      sent += result.sent;
     }
     return { sent };
   });

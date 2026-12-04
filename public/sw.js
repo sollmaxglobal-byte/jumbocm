@@ -1,6 +1,7 @@
 /* JumboCM push service worker.
-   Renders WhatsApp-style message notifications for both the website and the
-   installed app. No app-shell caching — pages always come from the network. */
+   Renders WhatsApp-style message notifications and full call notifications for
+   both the website and the installed app. No app-shell caching — pages always
+   come from the network. */
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
@@ -41,6 +42,7 @@ function readPayload(event) {
     title: pick("title") || notification.title || "JumboCM",
     body: pick("body") || notification.body || "",
     url: pick("url") || "/dashboard/support",
+    answerUrl: pick("answerUrl") || pick("url") || "/dashboard/support",
     tag: pick("tag") || undefined,
     icon: notification.icon || pick("icon") || DEFAULT_ICON,
     badge: pick("badge") || BADGE_ICON,
@@ -50,6 +52,10 @@ function readPayload(event) {
     requireInteraction: truthy(pick("requireInteraction")),
     vibrate: typeof vibrate === "string" ? vibrate.split(",").map(Number) : vibrate,
     kind: pick("kind") || "message",
+    conversationId: pick("conversationId") || "",
+    callId: pick("callId") || "",
+    topic: pick("topic") || "",
+    token: pick("token") || "",
   };
 }
 
@@ -58,13 +64,33 @@ async function focusedClient() {
   return all.find((client) => client.focused) || null;
 }
 
+/** Declines a ringing call without opening the app. */
+async function declineCall(payload) {
+  if (!payload.topic || !payload.callId || !payload.token) return;
+  try {
+    await fetch("/api/public/call-signal", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        topic: payload.topic,
+        callId: payload.callId,
+        conversationId: payload.conversationId,
+        type: "decline",
+        token: payload.token,
+      }),
+    });
+  } catch {
+    /* the caller's ring times out on its own */
+  }
+}
+
 self.addEventListener("push", (event) => {
   const payload = readPayload(event);
 
   event.waitUntil(
     (async () => {
       // Like WhatsApp: while the app is open and focused the page shows its own
-      // in-app banner instead of a system notification.
+      // incoming-call screen or in-app banner instead of a system notification.
       const client = await focusedClient();
       if (client) {
         client.postMessage({ type: "support-push", payload });
@@ -86,10 +112,24 @@ self.addEventListener("push", (event) => {
         renotify: payload.renotify,
         timestamp: payload.timestamp,
         requireInteraction: isCall || payload.requireInteraction,
-        vibrate: payload.vibrate || (isCall ? [400, 200, 400, 200, 400] : [200, 100, 200]),
-        // Native-style action button instead of a bare system alert.
-        actions: [{ action: "open", title: isCall ? "Answer" : "Open" }],
-        data: { url: payload.url, tag: payload.tag, kind: payload.kind },
+        vibrate: payload.vibrate || (isCall ? [600, 300, 600, 300, 600] : [200, 100, 200]),
+        // A ringing call offers the two choices a phone call does.
+        actions: isCall
+          ? [
+              { action: "answer", title: "Answer" },
+              { action: "decline", title: "Decline" },
+            ]
+          : [{ action: "open", title: "Open" }],
+        data: {
+          url: payload.url,
+          answerUrl: payload.answerUrl,
+          tag: payload.tag,
+          kind: payload.kind,
+          conversationId: payload.conversationId,
+          callId: payload.callId,
+          topic: payload.topic,
+          token: payload.token,
+        },
       });
     })(),
   );
@@ -97,7 +137,19 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = (event.notification.data && event.notification.data.url) || "/dashboard/support";
+  const data = event.notification.data || {};
+  const isCall = data.kind === "call";
+  // Tapping the body just opens the app (it keeps ringing there); only the
+  // "Answer" button accepts the call straight away.
+  const target =
+    (isCall && event.action === "answer" ? data.answerUrl : data.url) || "/dashboard/support";
+
+  // "Decline" ends the call right away, even though the app never opens.
+  if (isCall && event.action === "decline") {
+    event.waitUntil(declineCall(data));
+    return;
+  }
+
   event.waitUntil(
     (async () => {
       const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

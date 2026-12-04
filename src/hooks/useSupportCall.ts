@@ -4,6 +4,15 @@ import { toast } from "sonner";
 import { notifySupportCall } from "@/lib/support.functions";
 import { describeMicError } from "@/lib/mic-permission";
 import {
+  ADMIN_CALL_INBOX,
+  newCallId,
+  userCallInbox,
+  type CallEnvelope,
+  type CallRole,
+  type CallSignal,
+} from "@/lib/call-topics";
+import { logCallMessage } from "@/lib/support-calls";
+import {
   playCallConnectedSound,
   playCallEndedSound,
   startRingtone,
@@ -12,57 +21,125 @@ import {
 
 export type CallState = "idle" | "calling" | "incoming" | "connected";
 
-type Signal =
-  | { type: "offer"; sdp: RTCSessionDescriptionInit }
-  | { type: "answer"; sdp: RTCSessionDescriptionInit }
-  | { type: "ice"; candidate: RTCIceCandidateInit }
-  | { type: "end" }
-  | { type: "decline" };
+export type StartCallOptions = {
+  conversationId: string;
+  peerName: string;
+  /** The customer's account id — the admin needs it to ring their phone. */
+  customerId?: string | null;
+};
 
 const ICE: RTCConfiguration = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+
+/** How long a call rings before it gives up on its own. */
+const RING_TIMEOUT = 60000;
+/** The offer is repeated while ringing, so a phone that was asleep still gets it. */
+const OFFER_RETRY = 4000;
+
+/** "Answer" on the notification opens the app with ?call=<id>&answer=1. */
+function readPendingAnswer() {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  const target = params.get("call");
+  return target && params.get("answer") === "1" ? target : null;
+}
 
 const formatDuration = (total: number) =>
   `${Math.floor(total / 60)}m ${String(total % 60).padStart(2, "0")}s`;
 
 /**
- * Voice calls between a customer and the admin team.
- * Signaling rides on a Supabase Realtime broadcast channel scoped to the
- * conversation; the audio itself is peer-to-peer WebRTC.
+ * WhatsApp-style voice calls between a customer and the admin team.
+ *
+ * Every call rings on the callee's inbox channel (`support-calls-user-<id>` for
+ * a customer, `support-calls-admins` for the team). The caller joins that same
+ * channel for the length of the call, so the offer, the answer, the ICE
+ * candidates and the hang-up all travel one way. Because the offer is repeated
+ * until the call is answered, a phone that was in the background — or that
+ * opened the app from the call notification — still joins the call in progress.
  */
 export function useSupportCall({
-  conversationId,
-  onLog,
+  role,
+  userId,
+  callerName,
 }: {
-  conversationId: string | null;
-  onLog?: (summary: string) => void;
+  role: CallRole;
+  userId: string | null;
+  /** The signed-in user's display name, shown to the other side. */
+  callerName: string;
 }) {
   const [state, setState] = useState<CallState>("idle");
   const [muted, setMuted] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [peerName, setPeerName] = useState(role === "user" ? "JumboCM Support" : "Customer");
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
 
   const stateRef = useRef<CallState>("idle");
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const offerRef = useRef<RTCSessionDescriptionInit | null>(null);
   const queueRef = useRef<RTCIceCandidateInit[]>([]);
   const startedAt = useRef<number | null>(null);
   const ticker = useRef<ReturnType<typeof setInterval> | null>(null);
   const ringTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const offerTimer = useRef<number | null>(null);
   const busyRef = useRef(false);
-  const logRef = useRef(onLog);
-  logRef.current = onLog;
+
+  const channels = useRef(new Map<string, ReturnType<typeof supabase.channel>>());
+  const callId = useRef<string | null>(null);
+  const topic = useRef<string | null>(null);
+  const conversation = useRef<string | null>(null);
+  /** Set when the app was opened from a call notification's "Answer" button. */
+  const pendingAnswer = useRef<string | null>(readPendingAnswer());
+  const callerNameRef = useRef(callerName);
+  callerNameRef.current = callerName;
+  const handleRef = useRef<(envelope: CallEnvelope) => void>(() => {});
+  const acceptRef = useRef<() => Promise<void>>(async () => {});
+
+  const inbox = role === "user" ? (userId ? userCallInbox(userId) : null) : ADMIN_CALL_INBOX;
 
   const apply = useCallback((next: CallState) => {
     stateRef.current = next;
     setState(next);
   }, []);
 
-  const send = useCallback((payload: Signal) => {
-    void channelRef.current?.send({ type: "broadcast", event: "signal", payload });
+  const ensureChannel = useCallback(async (name: string) => {
+    const existing = channels.current.get(name);
+    if (existing) return existing;
+    const channel = supabase.channel(name, { config: { broadcast: { self: false } } });
+    channel.on("broadcast", { event: "call" }, ({ payload }) => {
+      void handleRef.current(payload as CallEnvelope);
+    });
+    const subscribed = new Promise<void>((resolve) => {
+      channel.subscribe((status) => {
+        if (status === "SUBSCRIBED" || status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          resolve();
+        }
+      });
+    });
+    channels.current.set(name, channel);
+    await subscribed;
+    return channel;
   }, []);
+
+  const sendTo = useCallback((name: string, envelope: CallEnvelope) => {
+    const channel = channels.current.get(name);
+    if (!channel) return;
+    void channel.send({ type: "broadcast", event: "call", payload: envelope });
+  }, []);
+
+  const sendSignal = useCallback(
+    (signal: CallSignal) => {
+      if (!topic.current || !callId.current || !conversation.current) return;
+      sendTo(topic.current, {
+        callId: callId.current,
+        conversationId: conversation.current,
+        fromName: callerNameRef.current,
+        signal,
+      });
+    },
+    [sendTo],
+  );
 
   const elapsed = () =>
     startedAt.current ? Math.round((Date.now() - startedAt.current) / 1000) : 0;
@@ -77,8 +154,10 @@ export function useSupportCall({
     }
     if (ticker.current) clearInterval(ticker.current);
     if (ringTimeout.current) clearTimeout(ringTimeout.current);
+    if (offerTimer.current !== null) window.clearInterval(offerTimer.current);
     ticker.current = null;
     ringTimeout.current = null;
+    offerTimer.current = null;
     queueRef.current = [];
     offerRef.current = null;
     const pc = pcRef.current;
@@ -89,18 +168,32 @@ export function useSupportCall({
       pc.onconnectionstatechange = null;
       pc.close();
     }
+    // Leave the callee's channel subscribed only if it is our own inbox.
+    const used = topic.current;
+    if (used && used !== inbox) {
+      const channel = channels.current.get(used);
+      if (channel) {
+        channels.current.delete(used);
+        void supabase.removeChannel(channel);
+      }
+    }
+    topic.current = null;
+    callId.current = null;
+    conversation.current = null;
     startedAt.current = null;
     setMuted(false);
     setSeconds(0);
+    setActiveConversationId(null);
     apply("idle");
-  }, [apply]);
+  }, [apply, inbox]);
 
   const finish = useCallback(
-    (summary: string) => {
+    (summary: string | null) => {
+      const id = conversation.current;
       teardown();
-      logRef.current?.(summary);
+      if (id && summary) void logCallMessage(id, role, summary).catch(() => {});
     },
-    [teardown],
+    [role, teardown],
   );
 
   /**
@@ -120,35 +213,6 @@ export function useSupportCall({
     return audio;
   }, []);
 
-  const buildPeer = useCallback(async () => {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new DOMException("Voice calls are not supported here", "NotSupportedError");
-    }
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    streamRef.current = stream;
-    const pc = new RTCPeerConnection(ICE);
-    pcRef.current = pc;
-    stream.getTracks().forEach((track) => pc.addTrack(track, stream));
-    pc.onicecandidate = (event) => {
-      if (event.candidate) send({ type: "ice", candidate: event.candidate.toJSON() });
-    };
-    pc.ontrack = (event) => {
-      const audio = ensureAudio();
-      audio.srcObject = event.streams[0];
-      void audio.play().catch(() => {});
-    };
-    pc.onconnectionstatechange = () => {
-      if (pc.connectionState === "connected" && !startedAt.current) {
-        startedAt.current = Date.now();
-        if (ringTimeout.current) clearTimeout(ringTimeout.current);
-        apply("connected");
-        ticker.current = setInterval(() => setSeconds(elapsed()), 1000);
-      }
-      if (pc.connectionState === "failed") finish("Voice call failed");
-    };
-    return pc;
-  }, [apply, ensureAudio, finish, send]);
-
   const flushCandidates = useCallback(async () => {
     const pc = pcRef.current;
     if (!pc?.remoteDescription) return;
@@ -159,15 +223,83 @@ export function useSupportCall({
     }
   }, []);
 
+  const buildPeer = useCallback(async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new DOMException("Voice calls are not supported here", "NotSupportedError");
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+    streamRef.current = stream;
+    const pc = new RTCPeerConnection(ICE);
+    pcRef.current = pc;
+    stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+    pc.onicecandidate = (event) => {
+      if (event.candidate) sendSignal({ type: "ice", candidate: event.candidate.toJSON() });
+    };
+    pc.ontrack = (event) => {
+      const audio = ensureAudio();
+      audio.srcObject = event.streams[0];
+      void audio.play().catch(() => {});
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === "connected" && !startedAt.current) {
+        startedAt.current = Date.now();
+        if (ringTimeout.current) clearTimeout(ringTimeout.current);
+        if (offerTimer.current !== null) window.clearInterval(offerTimer.current);
+        offerTimer.current = null;
+        apply("connected");
+        ticker.current = setInterval(() => setSeconds(elapsed()), 1000);
+      }
+      if (pc.connectionState === "failed") finish("Voice call failed");
+    };
+    return pc;
+  }, [apply, ensureAudio, finish, sendSignal]);
+
+  const sendOffer = useCallback(() => {
+    const pc = pcRef.current;
+    if (!pc?.localDescription) return;
+    sendSignal({ type: "offer", sdp: pc.localDescription.toJSON() });
+  }, [sendSignal]);
+
   const handleSignal = useCallback(
-    async (signal: Signal) => {
+    async (envelope: CallEnvelope) => {
+      const signal = envelope?.signal;
+      if (!signal || !envelope.callId || !envelope.conversationId) return;
+
       if (signal.type === "offer") {
+        // A repeated offer for the call we are already handling is expected.
         if (stateRef.current !== "idle") return;
+        callId.current = envelope.callId;
+        conversation.current = envelope.conversationId;
+        topic.current = inbox;
         offerRef.current = signal.sdp;
+        setActiveConversationId(envelope.conversationId);
+        setPeerName(
+          (envelope.fromName || "").trim() || (role === "user" ? "JumboCM Support" : "Customer"),
+        );
         apply("incoming");
+        if (pendingAnswer.current === envelope.conversationId) {
+          pendingAnswer.current = null;
+          void acceptRef.current();
+        }
         return;
       }
+
+      if (signal.type === "ready") {
+        // The callee just opened the app: stop waiting and ring it again now.
+        if (stateRef.current === "calling") sendOffer();
+        return;
+      }
+
+      if (envelope.callId !== callId.current) return;
+
       if (signal.type === "answer") {
+        if (stateRef.current === "incoming") {
+          // Another agent picked the call up first.
+          teardown();
+          return;
+        }
         const pc = pcRef.current;
         if (!pc) return;
         await pc.setRemoteDescription(signal.sdp);
@@ -189,28 +321,31 @@ export function useSupportCall({
       }
       finish(startedAt.current ? `Voice call · ${formatDuration(elapsed())}` : "Missed voice call");
     },
-    [apply, finish, flushCandidates],
+    [apply, finish, flushCandidates, inbox, role, sendOffer, teardown],
   );
 
-  // Join the call channel for this conversation.
+  handleRef.current = handleSignal;
+
+  // Ring on this person's inbox for as long as they are signed in.
   useEffect(() => {
-    if (!conversationId) return;
-    const channel = supabase.channel(`support-call-${conversationId}`, {
-      config: { broadcast: { self: false } },
+    if (!inbox) return;
+    void ensureChannel(inbox).then(() => {
+      // Opened from the notification's Answer button: ask the caller to repeat
+      // the offer instead of waiting for its next retry.
+      if (pendingAnswer.current) {
+        sendTo(inbox, {
+          callId: "",
+          conversationId: pendingAnswer.current,
+          signal: { type: "ready" },
+        });
+      }
     });
-    channel.on("broadcast", { event: "signal" }, ({ payload }) => {
-      void handleSignal(payload as Signal).catch(() => {
-        // A late or malformed signal must never leave the call stuck.
-        if (stateRef.current !== "idle") finish("Voice call failed");
-      });
-    });
-    channel.subscribe();
-    channelRef.current = channel;
+    const open = channels.current;
     return () => {
-      channelRef.current = null;
-      void supabase.removeChannel(channel);
+      for (const channel of open.values()) void supabase.removeChannel(channel);
+      open.clear();
     };
-  }, [conversationId, handleSignal, finish]);
+  }, [inbox, ensureChannel, sendTo]);
 
   useEffect(() => () => teardown(), [teardown]);
 
@@ -231,39 +366,59 @@ export function useSupportCall({
     if (state !== "incoming") return;
     const timer = setTimeout(() => {
       if (stateRef.current === "incoming") {
-        send({ type: "decline" });
+        sendSignal({ type: "decline" });
         finish("Missed voice call");
       }
-    }, 45000);
+    }, RING_TIMEOUT);
     return () => clearTimeout(timer);
-  }, [state, send, finish]);
+  }, [state, sendSignal, finish]);
 
-  const startCall = useCallback(async () => {
-    if (!conversationId || stateRef.current !== "idle" || busyRef.current) return;
-    busyRef.current = true;
-    setError(null);
-    try {
-      const pc = await buildPeer();
-      const offer = await pc.createOffer({ offerToReceiveAudio: true });
-      await pc.setLocalDescription(offer);
-      apply("calling");
-      send({ type: "offer", sdp: offer });
-      notifySupportCall({ data: { conversationId } }).catch(() => {});
-      ringTimeout.current = setTimeout(() => {
-        if (stateRef.current === "calling") {
-          send({ type: "end" });
-          finish("No answer");
-        }
-      }, 45000);
-    } catch (error) {
-      teardown();
-      const message = describeMicError(error);
-      setError(message);
-      toast.error(message);
-    } finally {
-      busyRef.current = false;
-    }
-  }, [apply, buildPeer, conversationId, finish, send, teardown]);
+  const startCall = useCallback(
+    async ({ conversationId, peerName: name, customerId }: StartCallOptions) => {
+      if (!conversationId || stateRef.current !== "idle" || busyRef.current) return;
+      const target =
+        role === "user" ? ADMIN_CALL_INBOX : customerId ? userCallInbox(customerId) : null;
+      if (!target) {
+        toast.error("This customer cannot receive calls yet");
+        return;
+      }
+      busyRef.current = true;
+      setError(null);
+      try {
+        const pc = await buildPeer();
+        const id = newCallId();
+        callId.current = id;
+        conversation.current = conversationId;
+        topic.current = target;
+        setActiveConversationId(conversationId);
+        setPeerName(name);
+        await ensureChannel(target);
+        const offer = await pc.createOffer({ offerToReceiveAudio: true });
+        await pc.setLocalDescription(offer);
+        apply("calling");
+        sendSignal({ type: "offer", sdp: offer });
+        notifySupportCall({ data: { conversationId, callId: id } }).catch(() => {});
+        // Keep offering until the other phone joins the call.
+        offerTimer.current = window.setInterval(() => {
+          if (stateRef.current === "calling") sendOffer();
+        }, OFFER_RETRY);
+        ringTimeout.current = setTimeout(() => {
+          if (stateRef.current === "calling") {
+            sendSignal({ type: "end" });
+            finish("No answer");
+          }
+        }, RING_TIMEOUT);
+      } catch (caught) {
+        teardown();
+        const message = describeMicError(caught);
+        setError(message);
+        toast.error(message);
+      } finally {
+        busyRef.current = false;
+      }
+    },
+    [apply, buildPeer, ensureChannel, finish, role, sendOffer, sendSignal, teardown],
+  );
 
   const acceptCall = useCallback(async () => {
     const offer = offerRef.current;
@@ -276,34 +431,36 @@ export function useSupportCall({
       await flushCandidates();
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
-      send({ type: "answer", sdp: answer });
+      sendSignal({ type: "answer", sdp: answer });
       offerRef.current = null;
       if (ringTimeout.current) clearTimeout(ringTimeout.current);
       ringTimeout.current = null;
       apply("connected");
       startedAt.current = Date.now();
       ticker.current = setInterval(() => setSeconds(elapsed()), 1000);
-    } catch (error) {
-      send({ type: "decline" });
+    } catch (caught) {
+      sendSignal({ type: "decline" });
       teardown();
-      const message = describeMicError(error);
+      const message = describeMicError(caught);
       setError(message);
       toast.error(message);
     } finally {
       busyRef.current = false;
     }
-  }, [apply, buildPeer, flushCandidates, send, teardown]);
+  }, [apply, buildPeer, flushCandidates, sendSignal, teardown]);
+
+  acceptRef.current = acceptCall;
 
   const declineCall = useCallback(() => {
-    send({ type: "decline" });
+    sendSignal({ type: "decline" });
     offerRef.current = null;
     finish("Missed voice call");
-  }, [finish, send]);
+  }, [finish, sendSignal]);
 
   const hangup = useCallback(() => {
-    send({ type: "end" });
+    sendSignal({ type: "end" });
     finish(startedAt.current ? `Voice call · ${formatDuration(elapsed())}` : "Call cancelled");
-  }, [finish, send]);
+  }, [finish, sendSignal]);
 
   const toggleMute = useCallback(() => {
     const track = streamRef.current?.getAudioTracks()[0];
@@ -312,5 +469,19 @@ export function useSupportCall({
     setMuted(!track.enabled);
   }, []);
 
-  return { state, muted, seconds, error, startCall, acceptCall, declineCall, hangup, toggleMute };
+  return {
+    state,
+    muted,
+    seconds,
+    error,
+    peerName,
+    activeConversationId,
+    startCall,
+    acceptCall,
+    declineCall,
+    hangup,
+    toggleMute,
+  };
 }
+
+export type SupportCallController = ReturnType<typeof useSupportCall>;

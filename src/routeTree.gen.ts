@@ -49,6 +49,7 @@ import { Route as DashboardWalletRouteImport } from './routes/dashboard.wallet'
 import { Route as DashboardWithdrawRouteImport } from './routes/dashboard.withdraw'
 import { Route as DepositPendingIdRouteImport } from './routes/deposit-pending.$id'
 import { Route as ApiPublicAutoLogRouteImport } from './routes/api/public/auto-log'
+import { Route as ApiPublicCallSignalRouteImport } from './routes/api/public/call-signal'
 import { Route as ApiPublicKorapayWebhookRouteImport } from './routes/api/public/korapay-webhook'
 import { Route as ApiPublicMmSmsRouteImport } from './routes/api/public/mm-sms'
 import { Route as ApiPublicNowpaymentsWebhookRouteImport } from './routes/api/public/nowpayments-webhook'
@@ -260,6 +261,11 @@ const ApiPublicAutoLogRoute = ApiPublicAutoLogRouteImport.update({
   path: '/api/public/auto-log',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCallSignalRoute = ApiPublicCallSignalRouteImport.update({
+  id: '/api/public/call-signal',
+  path: '/api/public/call-signal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicKorapayWebhookRoute = ApiPublicKorapayWebhookRouteImport.update({
   id: '/api/public/korapay-webhook',
   path: '/api/public/korapay-webhook',
@@ -355,6 +361,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/public/auto-log': typeof ApiPublicAutoLogRoute
+  '/api/public/call-signal': typeof ApiPublicCallSignalRoute
   '/api/public/korapay-webhook': typeof ApiPublicKorapayWebhookRoute
   '/api/public/mm-sms': typeof ApiPublicMmSmsRoute
   '/api/public/nowpayments-webhook': typeof ApiPublicNowpaymentsWebhookRoute
@@ -405,6 +412,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/dashboard': typeof DashboardIndexRoute
   '/api/public/auto-log': typeof ApiPublicAutoLogRoute
+  '/api/public/call-signal': typeof ApiPublicCallSignalRoute
   '/api/public/korapay-webhook': typeof ApiPublicKorapayWebhookRoute
   '/api/public/mm-sms': typeof ApiPublicMmSmsRoute
   '/api/public/nowpayments-webhook': typeof ApiPublicNowpaymentsWebhookRoute
@@ -458,6 +466,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/public/auto-log': typeof ApiPublicAutoLogRoute
+  '/api/public/call-signal': typeof ApiPublicCallSignalRoute
   '/api/public/korapay-webhook': typeof ApiPublicKorapayWebhookRoute
   '/api/public/mm-sms': typeof ApiPublicMmSmsRoute
   '/api/public/nowpayments-webhook': typeof ApiPublicNowpaymentsWebhookRoute
@@ -512,6 +521,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/dashboard/'
     | '/api/public/auto-log'
+    | '/api/public/call-signal'
     | '/api/public/korapay-webhook'
     | '/api/public/mm-sms'
     | '/api/public/nowpayments-webhook'
@@ -562,6 +572,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/dashboard'
     | '/api/public/auto-log'
+    | '/api/public/call-signal'
     | '/api/public/korapay-webhook'
     | '/api/public/mm-sms'
     | '/api/public/nowpayments-webhook'
@@ -614,6 +625,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/dashboard/'
     | '/api/public/auto-log'
+    | '/api/public/call-signal'
     | '/api/public/korapay-webhook'
     | '/api/public/mm-sms'
     | '/api/public/nowpayments-webhook'
@@ -644,6 +656,7 @@ export interface RootRouteChildren {
   ResetPinRoute: typeof ResetPinRoute
   DepositPendingIdRoute: typeof DepositPendingIdRoute
   ApiPublicAutoLogRoute: typeof ApiPublicAutoLogRoute
+  ApiPublicCallSignalRoute: typeof ApiPublicCallSignalRoute
   ApiPublicKorapayWebhookRoute: typeof ApiPublicKorapayWebhookRoute
   ApiPublicMmSmsRoute: typeof ApiPublicMmSmsRoute
   ApiPublicNowpaymentsWebhookRoute: typeof ApiPublicNowpaymentsWebhookRoute
@@ -936,6 +949,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAutoLogRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/call-signal': {
+      id: '/api/public/call-signal'
+      path: '/api/public/call-signal'
+      fullPath: '/api/public/call-signal'
+      preLoaderRoute: typeof ApiPublicCallSignalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/korapay-webhook': {
       id: '/api/public/korapay-webhook'
       path: '/api/public/korapay-webhook'
@@ -1095,6 +1115,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPinRoute: ResetPinRoute,
   DepositPendingIdRoute: DepositPendingIdRoute,
   ApiPublicAutoLogRoute: ApiPublicAutoLogRoute,
+  ApiPublicCallSignalRoute: ApiPublicCallSignalRoute,
   ApiPublicKorapayWebhookRoute: ApiPublicKorapayWebhookRoute,
   ApiPublicMmSmsRoute: ApiPublicMmSmsRoute,
   ApiPublicNowpaymentsWebhookRoute: ApiPublicNowpaymentsWebhookRoute,
