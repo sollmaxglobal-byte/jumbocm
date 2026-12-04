@@ -45,6 +45,7 @@ type PushInstall = {
 function AdminPush() {
   const [audiences, setAudiences] = useState<AudienceStat[]>([]);
   const [configured, setConfigured] = useState(true);
+  const [configReason, setConfigReason] = useState<string | null>(null);
   const [audience, setAudience] = useState("all");
   const [history, setHistory] = useState<Broadcast[]>([]);
   const [installs, setInstalls] = useState<PushInstall[]>([]);
@@ -68,6 +69,7 @@ function AdminPush() {
       setHistory((data ?? []) as Broadcast[]);
       setAudiences(stats.audiences);
       setConfigured(stats.configured);
+      setConfigReason(stats.reason ?? null);
       setInstalls(installsRes.users as PushInstall[]);
       setDeviceCount(installsRes.devices);
       setError(null);
@@ -147,8 +149,9 @@ function AdminPush() {
         <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
           <p className="font-semibold text-amber-700">Push notifications are not configured yet</p>
           <p className="mt-1 text-muted-foreground">
-            The server needs SUPABASE_SERVICE_ROLE_KEY (or VAPID_SEED) to sign deliveries. Devices
-            register automatically once it is set.
+            {configReason ??
+              "The server needs SUPABASE_SERVICE_ROLE_KEY (or VAPID_SEED) to sign deliveries."}{" "}
+            No device can register for alerts until the server can sign them.
           </p>
         </div>
       )}

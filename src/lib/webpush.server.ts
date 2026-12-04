@@ -33,12 +33,51 @@ function b64url(bytes: Uint8Array) {
 }
 
 /**
+ * Keys generated with `web-push generate-vapid-keys` and stored in the dashboard.
+ * They win over the derived pair, so the subscription key survives a change of
+ * SUPABASE_SERVICE_ROLE_KEY (which otherwise silently invalidates every device).
+ */
+function explicitKeys(): { publicKey: string; privateKey: string } | null {
+  const privateKey = (process.env["VAPID_PRIVATE_KEY"] || "").trim();
+  if (!privateKey) return null;
+  const scalar = Buffer.from(privateKey, "base64url");
+  if (scalar.length !== 32) return null;
+
+  const ecdh = createECDH("prime256v1");
+  try {
+    ecdh.setPrivateKey(scalar);
+  } catch {
+    return null;
+  }
+  // Trust the private key: a mismatched public key can never deliver.
+  return { publicKey: b64url(ecdh.getPublicKey()), privateKey };
+}
+
+/** Why push signing is unavailable, in the operator's words. */
+function configHint(): string | null {
+  const url = (process.env["SUPABASE_URL"] || "").trim();
+  if (!/^https?:\/\//i.test(url)) {
+    return "SUPABASE_URL is missing or is not a valid URL on the server";
+  }
+  if (!seedSecret()) {
+    return "SUPABASE_SERVICE_ROLE_KEY (or VAPID_SEED / VAPID_PRIVATE_KEY) is missing on the server";
+  }
+  return null;
+}
+
+/**
  * A stable VAPID key pair derived from the app's existing server secret, so the
  * browser subscription and the sender always agree without extra configuration.
  * Set VAPID_SEED to pin the pair independently of the Supabase key.
  */
 export async function vapidKeys() {
   if (cachedKeys) return cachedKeys;
+  const explicit = explicitKeys();
+  if (explicit) {
+    cachedKeys = explicit;
+    return explicit;
+  }
+
   const secret = seedSecret();
   if (!secret) throw new Error("Web push needs SUPABASE_SERVICE_ROLE_KEY or VAPID_SEED");
 
@@ -71,6 +110,38 @@ export async function webPushPublicKey(): Promise<string | null> {
     return (await vapidKeys()).publicKey;
   } catch {
     return null;
+  }
+}
+
+export type WebPushStatus = {
+  configured: boolean;
+  source: "vapid-keys" | "derived" | "none";
+  publicKey: string | null;
+  reason: string | null;
+};
+
+/**
+ * What the server can actually do right now, so the UI reports the real cause
+ * instead of a vague "not available yet".
+ */
+export async function webPushStatus(): Promise<WebPushStatus> {
+  const hint = configHint();
+  if (hint) return { configured: false, source: "none", publicKey: null, reason: hint };
+  try {
+    const keys = await vapidKeys();
+    return {
+      configured: true,
+      source: explicitKeys() ? "vapid-keys" : "derived",
+      publicKey: keys.publicKey,
+      reason: null,
+    };
+  } catch (error) {
+    return {
+      configured: false,
+      source: "none",
+      publicKey: null,
+      reason: (error as Error).message || "Push signing keys could not be prepared",
+    };
   }
 }
 
@@ -131,6 +202,18 @@ export async function sendWebPush(
         }
       }),
     );
+  }
+
+  // Without this, a broken deployment looks exactly like "no notifications":
+  // the send happens in a background server function nobody reads.
+  if (result.errors.length) {
+    console.error(
+      `[push] web push failed for ${result.errors.length} of ${list.length} device(s)`,
+      result.errors,
+    );
+  }
+  if (result.invalid.length) {
+    console.warn(`[push] removed ${result.invalid.length} expired subscription(s)`);
   }
 
   return result;

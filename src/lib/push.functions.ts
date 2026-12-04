@@ -14,18 +14,33 @@ export const registerPushDevice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: DeviceInput) => data)
   .handler(async ({ data, context }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // push_subscriptions.endpoint is the unique per-device key.
-    const { error } = await supabaseAdmin.from("push_subscriptions").upsert(
-      {
-        user_id: context.userId,
-        endpoint: data.endpoint,
-        p256dh: data.p256dh ?? data.platform ?? "",
-        auth: data.auth ?? "",
-        user_agent: data.userAgent ?? null,
-      },
-      { onConflict: "endpoint" },
-    );
+    const row = {
+      user_id: context.userId,
+      endpoint: data.endpoint,
+      p256dh: data.p256dh ?? data.platform ?? "",
+      auth: data.auth ?? "",
+      user_agent: data.userAgent ?? null,
+    };
+
+    // The service-role key is optional for registration: RLS already lets a
+    // signed-in user store their own device, and a device that never registers
+    // is a user who never gets an alert. Try the admin client first (it also
+    // handles a device that moved to another account), then the user session.
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error } = await supabaseAdmin
+        .from("push_subscriptions")
+        .upsert(row as never, { onConflict: "endpoint" });
+      if (!error) return { ok: true };
+      console.warn("[push] service-role registration rejected:", error.message);
+    } catch (error) {
+      console.warn("[push] service-role registration unavailable:", (error as Error).message);
+    }
+
+    const { error } = await context.supabase
+      .from("push_subscriptions")
+      .upsert(row as never, { onConflict: "endpoint" });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -35,8 +50,15 @@ export const getPushConfig = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async () => {
     const { fcmConfigured } = await import("@/lib/fcm.server");
-    const { webPushPublicKey } = await import("@/lib/webpush.server");
-    return { fcm: fcmConfigured(), webPushKey: await webPushPublicKey() };
+    const { webPushStatus } = await import("@/lib/webpush.server");
+    const web = await webPushStatus();
+    return {
+      fcm: fcmConfigured(),
+      webPushKey: web.publicKey,
+      // Surfaced to the user instead of a bare "not available yet".
+      reason: web.reason,
+      keySource: web.source,
+    };
   });
 
 export const unregisterPushDevice = createServerFn({ method: "POST" })
@@ -66,8 +88,14 @@ export const getPushAudienceStats = createServerFn({ method: "GET" })
         return { ...audience, devices: targets.targets.length, users: targets.users };
       }),
     );
-    const { webPushPublicKey } = await import("@/lib/webpush.server");
-    return { configured: fcmConfigured() || Boolean(await webPushPublicKey()), audiences };
+    const { webPushStatus } = await import("@/lib/webpush.server");
+    const web = await webPushStatus();
+    return {
+      configured: fcmConfigured() || web.configured,
+      reason: web.reason,
+      keySource: web.source,
+      audiences,
+    };
   });
 
 /** Admin composer: sends one notification to a user group. */
