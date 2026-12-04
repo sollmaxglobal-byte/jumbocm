@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/hooks/useI18n";
 import { AuthTerminalShell, TerminalField } from "@/components/AuthTerminal";
 import { InstallAppButton } from "@/components/InstallAppButton";
+import { autoEnablePush } from "@/lib/push-client";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -54,6 +55,8 @@ function LoginPage() {
         timeout,
       ]);
       if (error) throw error;
+      // Alerts for this device right away, while the tap still counts as a gesture.
+      void autoEnablePush().catch(() => {});
       toast.success(t("auth.welcomeToast"));
     } catch (err) {
       const msg =

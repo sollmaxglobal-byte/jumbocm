@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { AuthTerminalShell, TerminalField } from "@/components/AuthTerminal";
+import { autoEnablePush } from "@/lib/push-client";
 
 export const Route = createFileRoute("/admin-login")({
   head: () => ({
@@ -64,6 +65,8 @@ function AdminLoginPage() {
         return;
       }
 
+      // Team devices must receive customer messages and calls in the background.
+      void autoEnablePush().catch(() => {});
       toast.success("Signed in to the admin console");
       nav({ to: "/admin" });
     } catch (err) {
