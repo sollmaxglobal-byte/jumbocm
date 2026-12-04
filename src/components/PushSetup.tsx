@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/hooks/useI18n";
 import {
   appInstalled,
+  autoEnablePush,
   enablePush,
   pushStatus,
   registerPushWorker,
@@ -32,24 +33,26 @@ export function PushSetup() {
     let cancelled = false;
     (async () => {
       await registerPushWorker().catch(() => null);
-      const current = pushStatus();
       if (cancelled) return;
-
-      if (current === "ready" || current === "needs-install") {
-        // Already allowed: register this device again quietly, without prompting.
-        // This heals a cleared token, a new browser profile or a subscription the
-        // browser dropped, so the device keeps showing up in the admin list.
-        if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-          await enablePush().catch(() => {});
-          return;
-        }
-      }
-      if (current === "unconfigured") return;
+      if (pushStatus() === "unconfigured") return;
       // The app is already installed: never ask the user to install it again.
-      if (current === "needs-install" && appInstalled()) return;
-      if (localStorage.getItem(DISMISS_KEY) === "1") return;
+      if (pushStatus() === "needs-install" && appInstalled()) return;
 
-      setStatus(current);
+      // Alerts are part of using the app, so the browser's own permission sheet
+      // is opened for the user straight away — the same way the voice recorder
+      // opens the microphone prompt instead of sending them to settings. An
+      // already-allowed device is re-registered silently on every load.
+      const result = await autoEnablePush().catch(() => null);
+      if (cancelled) return;
+      if (result === "enabled") return;
+
+      const current = pushStatus();
+      if (current === "unconfigured") return;
+      if (sessionStorage.getItem(DISMISS_KEY) === "1") return;
+
+      // iPhone refuses the request without a tap and leaves the permission at
+      // "default": keep the Enable button instead of claiming it is blocked.
+      setStatus(current === "denied" && Notification.permission === "default" ? "ready" : current);
       setShow(true);
     })();
     return () => {
@@ -75,10 +78,10 @@ export function PushSetup() {
       action: null,
     },
     denied: {
-      title: fr ? "Alertes bloquées" : "Alerts are blocked",
+      title: fr ? "Autorisez les alertes" : "Allow alerts to continue",
       body: fr
-        ? "Autorisez les notifications pour JumboCM dans les réglages du navigateur pour les recevoir."
-        : "Allow notifications for JumboCM in your browser settings to receive them.",
+        ? "Notifications bloquées : appuyez sur l’icône cadenas à côté de l’adresse, puis Notifications → Autoriser."
+        : "Notifications are blocked: tap the lock icon next to the address, then Notifications → Allow.",
       action: null,
     },
     unsupported: {
@@ -97,8 +100,9 @@ export function PushSetup() {
     },
   }[status];
 
+  // Hidden for this session only: alerts stay required, so the prompt returns.
   const dismiss = () => {
-    localStorage.setItem(DISMISS_KEY, "1");
+    sessionStorage.setItem(DISMISS_KEY, "1");
     setShow(false);
   };
 
@@ -140,7 +144,9 @@ export function PushSetup() {
           {copy.action}
         </Button>
       )}
-      {status === "needs-install" && <Share className="h-5 w-5 shrink-0 text-primary" aria-hidden />}
+      {status === "needs-install" && (
+        <Share className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+      )}
       <Button size="icon" variant="ghost" onClick={dismiss} aria-label={fr ? "Fermer" : "Dismiss"}>
         <X className="h-4 w-4" />
       </Button>
