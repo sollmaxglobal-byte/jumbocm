@@ -37,6 +37,7 @@ import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminWithdrawalsRouteImport } from './routes/admin.withdrawals'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardDepositRouteImport } from './routes/dashboard.deposit'
+import { Route as DashboardGroupChatRouteImport } from './routes/dashboard.group-chat'
 import { Route as DashboardInvestRouteImport } from './routes/dashboard.invest'
 import { Route as DashboardProfileRouteImport } from './routes/dashboard.profile'
 import { Route as DashboardReferRouteImport } from './routes/dashboard.refer'
@@ -198,6 +199,11 @@ const DashboardDepositRoute = DashboardDepositRouteImport.update({
   path: '/deposit',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardGroupChatRoute = DashboardGroupChatRouteImport.update({
+  id: '/group-chat',
+  path: '/group-chat',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardInvestRoute = DashboardInvestRouteImport.update({
   id: '/invest',
   path: '/invest',
@@ -329,6 +335,7 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AdminUsersRoute
   '/admin/withdrawals': typeof AdminWithdrawalsRoute
   '/dashboard/deposit': typeof DashboardDepositRoute
+  '/dashboard/group-chat': typeof DashboardGroupChatRoute
   '/dashboard/invest': typeof DashboardInvestRoute
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/refer': typeof DashboardReferRoute
@@ -377,6 +384,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AdminUsersRoute
   '/admin/withdrawals': typeof AdminWithdrawalsRoute
   '/dashboard/deposit': typeof DashboardDepositRoute
+  '/dashboard/group-chat': typeof DashboardGroupChatRoute
   '/dashboard/invest': typeof DashboardInvestRoute
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/refer': typeof DashboardReferRoute
@@ -428,6 +436,7 @@ export interface FileRoutesById {
   '/admin/users': typeof AdminUsersRoute
   '/admin/withdrawals': typeof AdminWithdrawalsRoute
   '/dashboard/deposit': typeof DashboardDepositRoute
+  '/dashboard/group-chat': typeof DashboardGroupChatRoute
   '/dashboard/invest': typeof DashboardInvestRoute
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/refer': typeof DashboardReferRoute
@@ -480,6 +489,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/admin/withdrawals'
     | '/dashboard/deposit'
+    | '/dashboard/group-chat'
     | '/dashboard/invest'
     | '/dashboard/profile'
     | '/dashboard/refer'
@@ -528,6 +538,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/admin/withdrawals'
     | '/dashboard/deposit'
+    | '/dashboard/group-chat'
     | '/dashboard/invest'
     | '/dashboard/profile'
     | '/dashboard/refer'
@@ -578,6 +589,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/admin/withdrawals'
     | '/dashboard/deposit'
+    | '/dashboard/group-chat'
     | '/dashboard/invest'
     | '/dashboard/profile'
     | '/dashboard/refer'
@@ -827,6 +839,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardDepositRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/group-chat': {
+      id: '/dashboard/group-chat'
+      path: '/group-chat'
+      fullPath: '/dashboard/group-chat'
+      preLoaderRoute: typeof DashboardGroupChatRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/invest': {
       id: '/dashboard/invest'
       path: '/invest'
@@ -1004,6 +1023,7 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface DashboardRouteChildren {
   DashboardDepositRoute: typeof DashboardDepositRoute
+  DashboardGroupChatRoute: typeof DashboardGroupChatRoute
   DashboardInvestRoute: typeof DashboardInvestRoute
   DashboardProfileRoute: typeof DashboardProfileRoute
   DashboardReferRoute: typeof DashboardReferRoute
@@ -1019,6 +1039,7 @@ interface DashboardRouteChildren {
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardDepositRoute: DashboardDepositRoute,
+  DashboardGroupChatRoute: DashboardGroupChatRoute,
   DashboardInvestRoute: DashboardInvestRoute,
   DashboardProfileRoute: DashboardProfileRoute,
   DashboardReferRoute: DashboardReferRoute,
