@@ -14,6 +14,10 @@ self.addEventListener("fetch", (event) => {
 });
 
 const DEFAULT_ICON = "/jumbocm-app-icon-192.png";
+/* Android draws the badge as a monochrome silhouette in the status bar, so it
+   must be a white-on-transparent glyph — the colour app icon would show up as
+   a grey square. */
+const BADGE_ICON = "/jumbocm-badge-96.png";
 
 function truthy(value) {
   return value === true || value === "1" || value === "true";
@@ -39,7 +43,8 @@ function readPayload(event) {
     url: pick("url") || "/dashboard/support",
     tag: pick("tag") || undefined,
     icon: notification.icon || pick("icon") || DEFAULT_ICON,
-    badge: pick("badge") || DEFAULT_ICON,
+    badge: pick("badge") || BADGE_ICON,
+    lang: pick("lang") || "en",
     renotify: truthy(pick("renotify")) || Boolean(pick("tag")),
     timestamp: Number(pick("timestamp")) || Date.now(),
     requireInteraction: truthy(pick("requireInteraction")),
@@ -67,16 +72,23 @@ self.addEventListener("push", (event) => {
       }
 
       const isCall = payload.kind === "call";
-      await self.registration.showNotification(payload.title, {
-        body: payload.body,
+      const title = (payload.title || "").trim() || "JumboCM";
+      const body = (payload.body || "").trim() || "Open JumboCM for the latest update.";
+      await self.registration.showNotification(title, {
+        body,
         icon: payload.icon,
         badge: payload.badge,
+        dir: "auto",
+        lang: payload.lang,
+        silent: false,
         // One notification per chat: a new message replaces the previous one.
         tag: payload.tag,
         renotify: payload.renotify,
         timestamp: payload.timestamp,
         requireInteraction: isCall || payload.requireInteraction,
         vibrate: payload.vibrate || (isCall ? [400, 200, 400, 200, 400] : [200, 100, 200]),
+        // Native-style action button instead of a bare system alert.
+        actions: [{ action: "open", title: isCall ? "Answer" : "Open" }],
         data: { url: payload.url, tag: payload.tag, kind: payload.kind },
       });
     })(),
