@@ -7,6 +7,8 @@ type AuthCtx = {
   session: Session | null;
   loading: boolean;
   isAdmin: boolean;
+  /** False until the admin role lookup has answered for the current session. */
+  roleResolved: boolean;
   signOut: () => Promise<void>;
 };
 
@@ -15,6 +17,7 @@ const Ctx = createContext<AuthCtx>({
   session: null,
   loading: true,
   isAdmin: false,
+  roleResolved: false,
   signOut: async () => {},
 });
 
@@ -23,6 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [roleResolved, setRoleResolved] = useState(false);
 
   useEffect(() => {
     async function checkSuspended(uid: string) {
@@ -45,8 +49,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(s);
       setUser(s?.user ?? null);
       if (s?.user) {
+        setRoleResolved(false);
         setTimeout(async () => {
-          if (await checkSuspended(s.user.id)) return;
+          if (await checkSuspended(s.user.id)) {
+            setRoleResolved(true);
+            return;
+          }
           const { data } = await supabase
             .from("user_roles")
             .select("role")
@@ -54,9 +62,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .eq("role", "admin")
             .maybeSingle();
           setIsAdmin(!!data);
+          setRoleResolved(true);
         }, 0);
       } else {
         setIsAdmin(false);
+        setRoleResolved(true);
       }
     });
 
@@ -76,7 +86,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(s?.user ?? null);
         finish();
         if (s?.user) {
-          if (await checkSuspended(s.user.id)) return;
+          if (await checkSuspended(s.user.id)) {
+            setRoleResolved(true);
+            return;
+          }
           const { data } = await supabase
             .from("user_roles")
             .select("role")
@@ -85,8 +98,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .maybeSingle();
           setIsAdmin(!!data);
         }
+        setRoleResolved(true);
       })
-      .catch(finish)
+      .catch(() => {
+        finish();
+        setRoleResolved(true);
+      })
       .finally(() => window.clearTimeout(bootTimer));
 
     return () => {
@@ -102,6 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         loading,
         isAdmin,
+        roleResolved,
         signOut: async () => {
           await supabase.auth.signOut();
         },

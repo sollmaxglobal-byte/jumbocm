@@ -27,7 +27,7 @@ const NAV: NavItem[] = [
 ];
 
 function DashboardLayout() {
-  const { user, loading, isAdmin } = useAuth();
+  const { user, loading, isAdmin, roleResolved } = useAuth();
   useAppPresence(isAdmin ? "admin" : "user");
   const { t } = useI18n();
   const nav = useNavigate();
@@ -41,11 +41,18 @@ function DashboardLayout() {
     return () => document.documentElement.classList.remove("app-standalone");
   }, []);
 
-  useEffect(() => {
-    if (!loading && !user) nav({ to: "/login" });
-  }, [user, loading, nav]);
+  // The shared group room is the one customer page admins still work in: it is
+  // where they schedule group calls. Every other customer page is off limits.
+  const adminAllowed = path === "/dashboard/group-chat";
 
-  if (loading || !user) {
+  useEffect(() => {
+    if (loading || !roleResolved) return;
+    // An admin account works in the admin console only.
+    if (!user) nav({ to: "/login" });
+    else if (isAdmin && !adminAllowed) nav({ to: "/admin" });
+  }, [user, loading, isAdmin, roleResolved, adminAllowed, nav]);
+
+  if (loading || !roleResolved || !user || (isAdmin && !adminAllowed)) {
     return (
       <div className="grid min-h-screen place-items-center text-muted-foreground">
         {t("common.loading")}

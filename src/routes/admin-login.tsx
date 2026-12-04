@@ -68,7 +68,8 @@ function AdminLoginPage() {
       // Team devices must receive customer messages and calls in the background.
       void autoEnablePush().catch(() => {});
       toast.success("Signed in to the admin console");
-      nav({ to: "/admin" });
+      // Navigation waits for the role to resolve (see the effect above), so the
+      // admin guard can never bounce the session into the customer dashboard.
     } catch (err) {
       const msg =
         err instanceof z.ZodError

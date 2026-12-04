@@ -42,22 +42,26 @@ const NAV: NavItem[] = [
   { to: "/admin/emails", label: "Email templates", icon: Mail },
   { to: "/admin/push", label: "Push notifications", icon: BellRing },
   { to: "/admin/support", label: "Support chat", icon: Headphones },
+  { to: "/dashboard/group-chat", label: "Group chat", icon: MessageSquareText },
   { to: "/admin/settings", label: "Site settings", icon: Cog },
 ];
 
 function AdminLayout() {
-  const { user, loading, isAdmin, signOut } = useAuth();
+  const { user, loading, isAdmin, roleResolved, signOut } = useAuth();
   useAppPresence("admin");
   const nav = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!loading && !user) nav({ to: "/login" });
-    else if (!loading && user && !isAdmin) nav({ to: "/dashboard" });
-  }, [user, loading, isAdmin, nav]);
+    // Wait for the role lookup: an admin must never be bounced to the customer
+    // dashboard just because the role had not answered yet.
+    if (loading || !roleResolved) return;
+    if (!user) nav({ to: "/login" });
+    else if (!isAdmin) nav({ to: "/dashboard" });
+  }, [user, loading, isAdmin, roleResolved, nav]);
 
-  if (loading || !user || !isAdmin) {
+  if (loading || !roleResolved || !user || !isAdmin) {
     return (
       <div className="grid min-h-screen place-items-center text-muted-foreground">Loading…</div>
     );
