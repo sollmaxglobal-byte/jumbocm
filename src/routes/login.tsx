@@ -123,6 +123,9 @@ function LoginPage() {
 
       <div className="auth-alt">
         {t("auth.noAccount")} <Link to="/register">{t("auth.registerLink")}</Link>
+        <div className="mt-2">
+          <Link to="/admin-login">Admin sign in</Link>
+        </div>
       </div>
     </AuthTerminalShell>
   );
