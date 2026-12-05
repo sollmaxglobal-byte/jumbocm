@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { notifySupportCall } from "@/lib/support.functions";
@@ -19,7 +20,8 @@ import {
   stopRingtone,
 } from "@/lib/sounds";
 import { keepCallInBackground } from "@/lib/call-background";
-import { notifyServiceWorkerCallEnded } from "@/lib/push-client";
+import { clearCallIntent, readCallIntent, type CallIntent } from "@/lib/call-intent";
+import { notifyServiceWorkerCallEnded, notifyServiceWorkerCallOpened } from "@/lib/push-client";
 
 export type CallState = "idle" | "calling" | "incoming" | "connected";
 
@@ -36,18 +38,12 @@ const ICE: RTCConfiguration = { iceServers: [{ urls: "stun:stun.l.google.com:193
 const RING_TIMEOUT = 60000;
 /** The offer is repeated while ringing, so a phone that was asleep still gets it. */
 const OFFER_RETRY = 4000;
+/** How long a notification-opened call waits for the caller's offer. */
+const JOIN_TIMEOUT = 20000;
 
 /** Remote audio gain when the loudspeaker is on (an element caps at 100%). */
 const SPEAKER_GAIN = 2;
 const EARPIECE_VOLUME = 0.9;
-
-/** "Answer" on the notification opens the app with ?call=<id>&answer=1. */
-function readPendingAnswer() {
-  if (typeof window === "undefined") return null;
-  const params = new URLSearchParams(window.location.search);
-  const target = params.get("call");
-  return target && params.get("answer") === "1" ? target : null;
-}
 
 const formatDuration = (total: number) =>
   `${Math.floor(total / 60)}m ${String(total % 60).padStart(2, "0")}s`;
@@ -76,6 +72,8 @@ export function useSupportCall({
   const [muted, setMuted] = useState(false);
   const [speaker, setSpeaker] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  /** The call screen is up but the caller's offer has not arrived yet. */
+  const [awaitingOffer, setAwaitingOffer] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [peerName, setPeerName] = useState(role === "user" ? "JumboCM Support" : "Customer");
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
@@ -95,20 +93,24 @@ export function useSupportCall({
   const ticker = useRef<ReturnType<typeof setInterval> | null>(null);
   const ringTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const offerTimer = useRef<number | null>(null);
+  const repushTimer = useRef<number | null>(null);
   const busyRef = useRef(false);
+  /** The user tapped Answer before the offer landed: accept it when it does. */
+  const answerWhenOffer = useRef(false);
 
   const channels = useRef(new Map<string, ReturnType<typeof supabase.channel>>());
   const callId = useRef<string | null>(null);
   const topic = useRef<string | null>(null);
   const conversation = useRef<string | null>(null);
-  /** Set when the app was opened from a call notification's "Answer" button. */
-  const pendingAnswer = useRef<string | null>(readPendingAnswer());
   const callerNameRef = useRef(callerName);
   callerNameRef.current = callerName;
   const handleRef = useRef<(envelope: CallEnvelope) => void>(() => {});
   const acceptRef = useRef<() => Promise<void>>(async () => {});
 
   const inbox = role === "user" ? (userId ? userCallInbox(userId) : null) : ADMIN_CALL_INBOX;
+  // A notification can also open a call inside the running app (a route change
+  // rather than a reload), so the call URL is watched, not only read on mount.
+  const searchStr = useRouterState({ select: (state) => state.location.searchStr });
 
   const apply = useCallback((next: CallState) => {
     stateRef.current = next;
@@ -153,6 +155,17 @@ export function useSupportCall({
     [sendTo],
   );
 
+  /** Asks the caller to repeat its offer (the app just joined the call). */
+  const requestOffer = useCallback(() => {
+    if (!inbox || !conversation.current) return;
+    sendTo(inbox, {
+      callId: callId.current ?? "",
+      conversationId: conversation.current,
+      fromName: callerNameRef.current,
+      signal: { type: "ready" },
+    });
+  }, [inbox, sendTo]);
+
   const elapsed = () =>
     startedAt.current ? Math.round((Date.now() - startedAt.current) / 1000) : 0;
 
@@ -179,9 +192,14 @@ export function useSupportCall({
     if (ticker.current) clearInterval(ticker.current);
     if (ringTimeout.current) clearTimeout(ringTimeout.current);
     if (offerTimer.current !== null) window.clearInterval(offerTimer.current);
+    if (repushTimer.current !== null) window.clearInterval(repushTimer.current);
     ticker.current = null;
     ringTimeout.current = null;
     offerTimer.current = null;
+    repushTimer.current = null;
+    answerWhenOffer.current = false;
+    setAwaitingOffer(false);
+    clearCallIntent();
     queueRef.current = [];
     offerRef.current = null;
     const pc = pcRef.current;
@@ -340,30 +358,50 @@ export function useSupportCall({
   const handleSignal = useCallback(
     async (envelope: CallEnvelope) => {
       const signal = envelope?.signal;
-      if (!signal || !envelope.callId || !envelope.conversationId) return;
+      if (!signal) return;
+
+      if (signal.type === "ready") {
+        // The callee just opened the app: stop waiting and ring it again now.
+        if (stateRef.current === "calling") sendOffer();
+        return;
+      }
+
+      if (!envelope.callId || !envelope.conversationId) return;
 
       if (signal.type === "offer") {
-        // A repeated offer for the call we are already handling is expected.
-        if (stateRef.current !== "idle") return;
+        // A repeated offer for the call we are already handling is expected; an
+        // offer also completes a call screen the app opened from a notification
+        // (where the SDP had not arrived yet).
+        const waitingForOffer = stateRef.current === "incoming" && !offerRef.current;
+        if (stateRef.current !== "idle" && !waitingForOffer) return;
         callId.current = envelope.callId;
         conversation.current = envelope.conversationId;
         topic.current = inbox;
         offerRef.current = signal.sdp;
+        setAwaitingOffer(false);
         setActiveConversationId(envelope.conversationId);
         setPeerName(
           (envelope.fromName || "").trim() || (role === "user" ? "JumboCM Support" : "Customer"),
         );
         apply("incoming");
-        if (pendingAnswer.current === envelope.conversationId) {
-          pendingAnswer.current = null;
+        // The caller reached us: stop asking for the offer and ring normally.
+        if (offerTimer.current !== null) {
+          window.clearInterval(offerTimer.current);
+          offerTimer.current = null;
+        }
+        if (ringTimeout.current) clearTimeout(ringTimeout.current);
+        ringTimeout.current = setTimeout(() => {
+          if (stateRef.current === "incoming") {
+            sendSignal({ type: "decline" });
+            finish("Missed voice call");
+          }
+        }, RING_TIMEOUT);
+        // The app has the call on screen: the background notification can go quiet.
+        notifyServiceWorkerCallOpened(envelope.callId);
+        if (answerWhenOffer.current) {
+          answerWhenOffer.current = false;
           void acceptRef.current();
         }
-        return;
-      }
-
-      if (signal.type === "ready") {
-        // The callee just opened the app: stop waiting and ring it again now.
-        if (stateRef.current === "calling") sendOffer();
         return;
       }
 
@@ -396,31 +434,95 @@ export function useSupportCall({
       }
       finish(startedAt.current ? `Voice call · ${formatDuration(elapsed())}` : "Missed voice call");
     },
-    [apply, finish, flushCandidates, inbox, role, sendOffer, teardown],
+    [apply, finish, flushCandidates, inbox, role, sendOffer, sendSignal, teardown],
   );
 
   handleRef.current = handleSignal;
 
+  /**
+   * Shows the call screen for a call the app was opened for (the notification's
+   * body or its Answer button) and asks the caller to repeat its offer, so a
+   * phone that was asleep still joins the call in progress.
+   */
+  const joinCall = useCallback(
+    (intent: CallIntent) => {
+      if (!inbox) return;
+      clearCallIntent();
+      if (stateRef.current !== "idle") {
+        // The offer beat the notification: this is the same call, just answer it.
+        if (intent.answer) {
+          answerWhenOffer.current = true;
+          if (offerRef.current) void acceptRef.current();
+        }
+        return;
+      }
+      callId.current = intent.callId;
+      conversation.current = intent.conversationId;
+      topic.current = inbox;
+      offerRef.current = null;
+      answerWhenOffer.current = intent.answer;
+      setAwaitingOffer(true);
+      setError(null);
+      setActiveConversationId(intent.conversationId);
+      setPeerName(role === "user" ? "JumboCM Support" : "Customer");
+      apply("incoming");
+      void ensureChannel(inbox).then(() => {
+        if (stateRef.current === "incoming" && !offerRef.current) requestOffer();
+      });
+      if (offerTimer.current !== null) window.clearInterval(offerTimer.current);
+      offerTimer.current = window.setInterval(() => {
+        if (stateRef.current !== "incoming" || offerRef.current) {
+          if (offerTimer.current !== null) window.clearInterval(offerTimer.current);
+          offerTimer.current = null;
+          return;
+        }
+        requestOffer();
+      }, 2500);
+      if (ringTimeout.current) clearTimeout(ringTimeout.current);
+      ringTimeout.current = setTimeout(() => {
+        if (stateRef.current === "incoming" && !offerRef.current) {
+          finish(null);
+          toast.info("The call has ended");
+        }
+      }, JOIN_TIMEOUT);
+    },
+    [apply, ensureChannel, finish, inbox, requestOffer, role],
+  );
+
   // Ring on this person's inbox for as long as they are signed in.
   useEffect(() => {
     if (!inbox) return;
-    void ensureChannel(inbox).then(() => {
-      // Opened from the notification's Answer button: ask the caller to repeat
-      // the offer instead of waiting for its next retry.
-      if (pendingAnswer.current) {
-        sendTo(inbox, {
-          callId: "",
-          conversationId: pendingAnswer.current,
-          signal: { type: "ready" },
-        });
-      }
-    });
+    void ensureChannel(inbox);
     const open = channels.current;
     return () => {
       for (const channel of open.values()) void supabase.removeChannel(channel);
       open.clear();
     };
-  }, [inbox, ensureChannel, sendTo]);
+  }, [inbox, ensureChannel]);
+
+  // The notification opened the app on the call: put the call screen up now.
+  useEffect(() => {
+    const intent = readCallIntent();
+    if (intent) joinCall(intent);
+
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as {
+        type?: string;
+        conversationId?: string;
+        callId?: string;
+        answer?: boolean;
+      } | null;
+      if (data?.type !== "call-open" || !data.conversationId) return;
+      joinCall({
+        conversationId: data.conversationId,
+        callId: data.callId || null,
+        answer: Boolean(data.answer),
+      });
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [joinCall, searchStr]);
 
   useEffect(() => () => teardown(), [teardown]);
 
@@ -446,18 +548,6 @@ export function useSupportCall({
     previousState.current = state;
   }, [state]);
 
-  // An unanswered incoming call ends by itself instead of ringing forever.
-  useEffect(() => {
-    if (state !== "incoming") return;
-    const timer = setTimeout(() => {
-      if (stateRef.current === "incoming") {
-        sendSignal({ type: "decline" });
-        finish("Missed voice call");
-      }
-    }, RING_TIMEOUT);
-    return () => clearTimeout(timer);
-  }, [state, sendSignal, finish]);
-
   const startCall = useCallback(
     async ({ conversationId, peerName: name, customerId }: StartCallOptions) => {
       if (!conversationId || stateRef.current !== "idle" || busyRef.current) return;
@@ -482,7 +572,19 @@ export function useSupportCall({
         await pc.setLocalDescription(offer);
         apply("calling");
         sendSignal({ type: "offer", sdp: offer });
+        // Ring the other phone even when its app is closed. Web push is
+        // best-effort, so the ring is repeated while the call is unanswered.
         notifySupportCall({ data: { conversationId, callId: id } }).catch(() => {});
+        let pushes = 1;
+        repushTimer.current = window.setInterval(() => {
+          if (stateRef.current !== "calling" || pushes >= 3) {
+            if (repushTimer.current !== null) window.clearInterval(repushTimer.current);
+            repushTimer.current = null;
+            return;
+          }
+          pushes += 1;
+          notifySupportCall({ data: { conversationId, callId: id } }).catch(() => {});
+        }, 15000);
         // Keep offering until the other phone joins the call.
         offerTimer.current = window.setInterval(() => {
           if (stateRef.current === "calling") sendOffer();
@@ -506,8 +608,16 @@ export function useSupportCall({
   );
 
   const acceptCall = useCallback(async () => {
+    if (busyRef.current || stateRef.current === "connected") return;
     const offer = offerRef.current;
-    if (!offer || busyRef.current) return;
+    if (!offer) {
+      // Answering before the caller's offer arrived (the app was opened from the
+      // notification): ask for it and connect the moment it lands.
+      answerWhenOffer.current = true;
+      setAwaitingOffer(true);
+      requestOffer();
+      return;
+    }
     busyRef.current = true;
     setError(null);
     try {
@@ -532,11 +642,12 @@ export function useSupportCall({
     } finally {
       busyRef.current = false;
     }
-  }, [apply, buildPeer, flushCandidates, sendSignal, teardown]);
+  }, [apply, buildPeer, flushCandidates, requestOffer, sendSignal, teardown]);
 
   acceptRef.current = acceptCall;
 
   const declineCall = useCallback(() => {
+    answerWhenOffer.current = false;
     sendSignal({ type: "decline" });
     offerRef.current = null;
     finish("Missed voice call");
@@ -566,6 +677,7 @@ export function useSupportCall({
 
   return {
     state,
+    awaitingOffer,
     muted,
     speaker,
     seconds,

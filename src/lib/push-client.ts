@@ -318,6 +318,23 @@ export function pushPermission() {
 }
 
 /**
+ * Tells the service worker the app itself has the incoming call on screen, so a
+ * call notification that was about to ring the phone can stay quiet.
+ */
+export function notifyServiceWorkerCallOpened(callId: string | null) {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator) || !callId) return;
+  const message = { type: "call-open-ack", callId };
+  try {
+    navigator.serviceWorker.controller?.postMessage(message);
+    void navigator.serviceWorker.ready
+      .then((registration) => registration.active?.postMessage(message))
+      .catch(() => {});
+  } catch {
+    // No worker: the call still rings on screen.
+  }
+}
+
+/**
  * Tells the service worker a call is no longer ringing (answered or ended), so
  * the background ringtone notification stops instead of ringing on.
  */

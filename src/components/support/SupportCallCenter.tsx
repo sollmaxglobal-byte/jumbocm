@@ -23,6 +23,7 @@ export function SupportCallProvider({ role, children }: { role: CallRole; childr
       {children}
       <SupportCallOverlay
         state={call.state}
+        awaitingOffer={call.awaitingOffer}
         peerName={call.peerName}
         seconds={call.seconds}
         muted={call.muted}

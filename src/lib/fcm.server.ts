@@ -153,6 +153,11 @@ export async function sendFcm(tokens: string[], message: FcmPayload): Promise<Fc
   if (message.vibrate?.length) data["vibrate"] = message.vibrate.join(",");
   if (message.conversationId) data["conversationId"] = message.conversationId;
   if (message.kind) data["kind"] = message.kind;
+  // A call notification must stay answerable/declinable without the app open.
+  if (message.answerUrl) data["answerUrl"] = message.answerUrl;
+  if (message.callId) data["callId"] = message.callId;
+  if (message.topic) data["topic"] = message.topic;
+  if (message.token) data["token"] = message.token;
 
   const result: FcmResult = { sent: 0, failed: 0, invalidTokens: [], errors: [] };
 
