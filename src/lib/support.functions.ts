@@ -150,8 +150,8 @@ export const notifySupportCall = createServerFn({ method: "POST" })
       if (!adminIds(admins).includes(context.userId)) throw new Error("Forbidden");
       topic = userCallInbox(customerId);
       title = "JumboCM Support";
-      answerUrl = `/dashboard/support?call=${data.conversationId}&answer=1`;
-      url = `/dashboard/support?call=${data.conversationId}`;
+      answerUrl = `/dashboard/support?call=${data.conversationId}&callId=${data.callId}&answer=1`;
+      url = `/dashboard/support?call=${data.conversationId}&callId=${data.callId}`;
       audience = [customerId];
     } else {
       const { data: profile } = await supabaseAdmin
@@ -164,8 +164,8 @@ export const notifySupportCall = createServerFn({ method: "POST" })
         ((profile?.full_name as string | null) ?? "").trim() ||
         ((profile?.phone as string | null) ?? "").trim() ||
         "Customer";
-      answerUrl = `/admin/support?call=${data.conversationId}&answer=1`;
-      url = `/admin/support?call=${data.conversationId}`;
+      answerUrl = `/admin/support?call=${data.conversationId}&callId=${data.callId}&answer=1`;
+      url = `/admin/support?call=${data.conversationId}&callId=${data.callId}`;
       audience = adminIds(admins);
     }
 

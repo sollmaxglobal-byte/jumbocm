@@ -70,25 +70,64 @@ async function focusedClient() {
 const CALL_RING_MS = 2600;
 const CALL_RING_FOR = 40000;
 const ringingCalls = new Map();
+/* A focused app that already shows the call screen acknowledges it here, so the
+   phone does not ring twice (in the app and as a system notification). */
+const callClaimWaiters = new Map();
+const recentlyClaimed = new Map();
 
-/** The page reports that the call was answered or ended, so ringing stops. */
+function callTag(callId) {
+  return callId ? `support-call-${callId}` : "";
+}
+
+function stopRinging(tag) {
+  if (!tag) return Promise.resolve();
+  const entry = ringingCalls.get(tag);
+  if (entry) entry.stop = true;
+  ringingCalls.delete(tag);
+  return self.registration
+    .getNotifications({ tag })
+    .then((list) => list.forEach((notification) => notification.close()))
+    .catch(() => {});
+}
+
+/** Resolves true when the app says it has this call on screen. */
+function waitForCallClaim(callId, ms) {
+  if (!callId) return Promise.resolve(false);
+  // The app may have taken the call (its realtime offer beat this push).
+  const claimedAt = recentlyClaimed.get(callId);
+  if (claimedAt && Date.now() - claimedAt < 10000) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      callClaimWaiters.delete(callId);
+      resolve(false);
+    }, ms);
+    callClaimWaiters.set(callId, () => {
+      clearTimeout(timer);
+      callClaimWaiters.delete(callId);
+      resolve(true);
+    });
+  });
+}
+
 self.addEventListener("message", (event) => {
   const data = event.data || {};
+  if (data.type === "call-open-ack" && data.callId) {
+    recentlyClaimed.set(data.callId, Date.now());
+    const claim = callClaimWaiters.get(data.callId);
+    if (claim) claim();
+    event.waitUntil(stopRinging(callTag(data.callId)));
+    return;
+  }
   if (data.type !== "call-ended" || !data.tag) return;
-  const entry = ringingCalls.get(data.tag);
-  if (entry) entry.stop = true;
-  ringingCalls.delete(data.tag);
-  event.waitUntil(
-    self.registration
-      .getNotifications({ tag: data.tag })
-      .then((list) => list.forEach((notification) => notification.close()))
-      .catch(() => {}),
-  );
+  event.waitUntil(stopRinging(data.tag));
 });
 
 /** Rings an incoming call until it is answered, declined, or times out. */
 async function ringCall(title, options, payload) {
-  const tag = payload.tag || `support-call-${payload.callId || Date.now()}`;
+  const tag = payload.tag || callTag(payload.callId) || `support-call-${Date.now()}`;
+  // A repeated ring (the caller re-sends the push while nobody answers) must not
+  // start a second loop for the same call.
+  if (ringingCalls.has(tag)) return;
   const entry = { stop: false };
   ringingCalls.set(tag, entry);
   const deadline = Date.now() + CALL_RING_FOR;
@@ -130,15 +169,27 @@ self.addEventListener("push", (event) => {
 
   event.waitUntil(
     (async () => {
+      const isCall = payload.kind === "call";
+
       // Like WhatsApp: while the app is open and focused the page shows its own
       // incoming-call screen or in-app banner instead of a system notification.
       const client = await focusedClient();
       if (client) {
-        client.postMessage({ type: "support-push", payload });
-        return;
+        if (isCall) {
+          client.postMessage({
+            type: "call-open",
+            conversationId: payload.conversationId,
+            callId: payload.callId,
+            answer: false,
+          });
+          // The app takes the call when its realtime offer arrives. If it does
+          // not (signed-out page, dropped socket), ring the phone instead.
+          if (await waitForCallClaim(payload.callId, 1500)) return;
+        } else {
+          client.postMessage({ type: "support-push", payload });
+          return;
+        }
       }
-
-      const isCall = payload.kind === "call";
       const title = (payload.title || "").trim() || "JumboCM";
       const body =
         (payload.body || "").trim() ||
@@ -185,20 +236,45 @@ self.addEventListener("push", (event) => {
   );
 });
 
+/**
+ * Brings the app to the call. A running app gets the call as a message, so the
+ * call screen opens on whatever screen the user was on (no reload). A closed app
+ * is opened on the call URL, which the call screen picks up on launch.
+ */
+async function openCall(data, answer) {
+  const fallback = data.url || "/dashboard/support";
+  const raw = answer ? data.answerUrl || fallback : fallback;
+  const target = new URL(raw, self.location.origin).href;
+  const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const client = all.find((candidate) => candidate.focused) || all[0];
+  if (!client) {
+    await self.clients.openWindow(target);
+    return;
+  }
+  await client.focus();
+  client.postMessage({
+    type: "call-open",
+    conversationId: data.conversationId,
+    callId: data.callId,
+    answer,
+  });
+  // A window outside the app shell has no call screen to show.
+  let inApp = false;
+  try {
+    inApp = /^\/(dashboard|admin)(\/|$)/.test(new URL(client.url).pathname);
+  } catch {
+    inApp = false;
+  }
+  if (!inApp && "navigate" in client) await client.navigate(target);
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data || {};
   const isCall = data.kind === "call";
   // The tap settles the notification, so the ring loop must stop.
-  if (isCall && data.tag) {
-    const entry = ringingCalls.get(data.tag);
-    if (entry) entry.stop = true;
-    ringingCalls.delete(data.tag);
-  }
-  // Tapping the body just opens the app (it keeps ringing there); only the
-  // "Answer" button accepts the call straight away.
-  const target =
-    (isCall && event.action === "answer" ? data.answerUrl : data.url) || "/dashboard/support";
+  const ringTag = data.tag || callTag(data.callId);
+  if (isCall && ringTag) event.waitUntil(stopRinging(ringTag));
 
   // "Decline" ends the call right away, even though the app never opens.
   if (isCall && event.action === "decline") {
@@ -206,6 +282,14 @@ self.addEventListener("notificationclick", (event) => {
     return;
   }
 
+  // "Answer" opens the app on the call and connects it; tapping the body opens
+  // the call screen so the user can answer or reject there.
+  if (isCall) {
+    event.waitUntil(openCall(data, event.action === "answer"));
+    return;
+  }
+
+  const target = new URL(data.url || "/dashboard/support", self.location.origin).href;
   event.waitUntil(
     (async () => {
       const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

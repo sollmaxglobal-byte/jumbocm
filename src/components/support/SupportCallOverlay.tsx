@@ -36,6 +36,7 @@ function CallAction({
 
 export function SupportCallOverlay({
   state,
+  awaitingOffer = false,
   peerName,
   seconds,
   muted,
@@ -48,6 +49,8 @@ export function SupportCallOverlay({
   onToggleSpeaker,
 }: {
   state: CallState;
+  /** The call screen is up but the caller's offer has not arrived yet. */
+  awaitingOffer?: boolean;
   peerName: string;
   seconds: number;
   muted: boolean;
@@ -64,7 +67,13 @@ export function SupportCallOverlay({
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   const ringing = state === "incoming" || state === "calling";
   const status =
-    state === "incoming" ? "Incoming voice call…" : state === "calling" ? "Ringing…" : clock;
+    state === "incoming"
+      ? awaitingOffer
+        ? "Connecting call…"
+        : "Incoming voice call…"
+      : state === "calling"
+        ? "Ringing…"
+        : clock;
   const heading =
     state === "incoming" ? "Incoming call" : state === "calling" ? "Calling" : "Voice call";
 
