@@ -7,6 +7,7 @@ import { sendEmail } from "@/lib/email-client";
 import { sendPushToUser } from "@/lib/push.functions";
 import { txNotification } from "@/lib/notification-templates";
 import { ingestMmMessages, revalidateDeposit } from "@/lib/deposit-verify.functions";
+import { reviewDeposit } from "@/lib/deposit-review.functions";
 import { Textarea } from "@/components/ui/textarea";
 
 import { Button } from "@/components/ui/button";
@@ -105,14 +106,22 @@ function AdminDeposits() {
   async function review(d: Deposit, status: "approved" | "rejected") {
     setBusy(d.id);
     try {
-      // One transaction: approval flips the deposit, credits the wallet and writes the
-      // ledger row, so a plan upgrade waiting on this deposit completes atomically.
+      const approve = status === "approved";
+      // The SQL function flips the deposit, credits the wallet and writes the ledger
+      // row in one transaction when the database has it. A database that never
+      // received that migration answers PGRST202, so the server function performs
+      // the same steps with the service role instead of failing the approval.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { error } = await (supabase as any).rpc("review_deposit", {
         _deposit_id: d.id,
-        _approve: status === "approved",
+        _approve: approve,
       });
-      if (error) throw error;
+      if (error) {
+        const missingFn =
+          error.code === "PGRST202" || /review_deposit/i.test(error.message ?? "");
+        if (!missingFn) throw error;
+        await reviewDeposit({ data: { depositId: d.id, approve } });
+      }
       void sendPushToUser({
         data: {
           userId: d.user_id,
@@ -138,15 +147,7 @@ function AdminDeposits() {
       toast.success(`Deposit ${status}`);
       load();
     } catch (err) {
-      // The approval function lives in the database: say what is missing instead of
-      // showing the raw PostgREST "schema cache" message.
-      const e = err as { code?: string; message?: string };
-      const missingFn = e.code === "PGRST202" || /review_deposit/i.test(e.message ?? "");
-      toast.error(
-        missingFn
-          ? "Deposit approval needs the latest database update (review_deposit). Run supabase/migrations/20261207120000_create_review_deposit.sql in Supabase."
-          : (err as Error).message,
-      );
+      toast.error((err as Error).message);
     } finally {
       setBusy(null);
     }
