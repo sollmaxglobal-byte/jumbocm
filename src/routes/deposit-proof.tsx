@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/hooks/useI18n";
 import { sendEmail } from "@/lib/email-client";
 import { notifyAdminOfRequest, requestName } from "@/lib/admin-request-notifications";
+import { notifyAdminsOfRequest } from "@/lib/admin-alerts.functions";
 import { txRef } from "@/lib/format";
 import { verifyDepositProof } from "@/lib/deposit-verify.functions";
 import { formatXAF } from "@/lib/format";
@@ -129,6 +130,10 @@ function DepositProofPage() {
         amount: formatXAF(amount),
         method: paymentMethod.label,
       });
+      // Ring every admin device now, so the deposit is reviewed in time.
+      void notifyAdminsOfRequest({ data: { type: "deposit", id: data.id } }).catch((error) =>
+        console.warn("[admin-alert] deposit push failed", error),
+      );
       // Kick off automatic verification (reads the screenshot, matches the operator message).
       void verifyDepositProof({ data: { depositId: data.id } }).catch(() => {});
 

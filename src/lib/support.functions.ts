@@ -99,6 +99,10 @@ export const notifySupportMessage = createServerFn({ method: "POST" })
         tag: `support-${message.conversation_id}`,
         icon: "/jumbocm-app-icon-192.png",
         renotify: true,
+        // The admin's own alert stays on screen and buzzes, so a customer
+        // message is never lost between glances at the phone.
+        requireInteraction: true,
+        vibrate: [300, 120, 300, 120, 600],
         timestamp: Date.now(),
         conversationId: message.conversation_id as string,
         kind: "message",

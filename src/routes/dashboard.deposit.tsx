@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import { checkKorapayDeposit, startKorapayDeposit } from "@/lib/korapay.functions";
 import { startNowpaymentsDeposit } from "@/lib/nowpayments.functions";
+import { notifyAdminsOfRequest } from "@/lib/admin-alerts.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/hooks/useI18n";
 import { NumericKeypad } from "@/components/NumericKeypad";
@@ -401,6 +402,10 @@ function DepositPage() {
       if (!createdDeposit) throw new Error("Deposit was created without an ID.");
       rememberPlan(createdDeposit.id);
       await linkUpgrade(createdDeposit.id);
+      // Ring every admin device now, so the deposit is reviewed in time.
+      void notifyAdminsOfRequest({ data: { type: "deposit", id: createdDeposit.id } }).catch(
+        (error) => console.warn("[admin-alert] deposit push failed", error),
+      );
       toast.success(t("Proof uploaded successfully"));
       navigate({ to: "/deposit-pending/$id", params: { id: createdDeposit.id } });
     } catch (error) {
