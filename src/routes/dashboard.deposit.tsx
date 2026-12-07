@@ -110,7 +110,9 @@ function DepositPage() {
   const [amount, setAmount] = useState(presetAmount ? String(Math.round(presetAmount)) : "");
   const [method, setMethod] = useState<MethodId | null>(null);
   const [reference] = useState(makeReference);
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  // A prefilled amount (an investment shortfall, a plan upgrade) already answers the
+  // amount question, so the customer lands straight on the payment-method picker.
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(presetAmount ? 2 : 1);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [settings, setSettings] = useState<Settings>(fallbackSettings);
   const [loading, setLoading] = useState(true);
@@ -562,6 +564,42 @@ function DepositPage() {
             exit={{ opacity: 0, x: -15 }}
             className="flex flex-col gap-4"
           >
+            <div
+              className="flex items-center justify-between gap-2 rounded-2xl border px-3 py-2"
+              style={{ borderColor: "#3c3c47" }}
+            >
+              <span className="text-[12px] text-[#9a9aa2]">{t("Amount")}</span>
+              <span className="flex items-center gap-2">
+                <span className="text-[17px] font-extrabold tabular-nums" style={{ color: GOLD }}>
+                  {money(amount)} FCFA
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="rounded-lg border px-2 py-1 text-[11px] font-semibold"
+                  style={{ borderColor: GOLD, color: GOLD }}
+                >
+                  {t("Change")}
+                </button>
+              </span>
+            </div>
+
+            {planId && (
+              <p
+                className="rounded-xl border px-3 py-1.5 text-[11px] leading-snug"
+                style={{
+                  borderColor: "#00C389",
+                  background: "rgba(0,195,137,0.08)",
+                  color: "#00C389",
+                }}
+              >
+                {t(
+                  "Paying towards {plan}. Your plan activates automatically once this deposit is approved.",
+                  { plan: planName || t("your investment plan") },
+                )}
+              </p>
+            )}
+
             <h1 className="text-[26px] font-extrabold leading-[1.1] tracking-tight">
               {t("Select payment method")}
             </h1>

@@ -138,7 +138,15 @@ function AdminDeposits() {
       toast.success(`Deposit ${status}`);
       load();
     } catch (err) {
-      toast.error((err as Error).message);
+      // The approval function lives in the database: say what is missing instead of
+      // showing the raw PostgREST "schema cache" message.
+      const e = err as { code?: string; message?: string };
+      const missingFn = e.code === "PGRST202" || /review_deposit/i.test(e.message ?? "");
+      toast.error(
+        missingFn
+          ? "Deposit approval needs the latest database update (review_deposit). Run supabase/migrations/20261207120000_create_review_deposit.sql in Supabase."
+          : (err as Error).message,
+      );
     } finally {
       setBusy(null);
     }
