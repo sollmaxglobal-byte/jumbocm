@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import {
   ArrowRight,
   CalendarClock,
-  CalendarDays,
   ChevronLeft,
   Loader2,
   Lock,
@@ -27,31 +26,26 @@ export const Route = createFileRoute("/invest/confirm/$planId")({
   validateSearch: searchSchema,
   head: () => ({
     meta: [
-      { title: "Confirm your investment — JumboCM" },
-      { name: "description", content: "Review and confirm your investment plan activation." },
-      { property: "og:title", content: "Confirm your investment — JumboCM" },
-      {
-        property: "og:description",
-        content: "Review and confirm your investment plan activation.",
-      },
+      { title: "Activate your plan — JumboCM" },
+      { name: "description", content: "Review and activate your investment plan." },
+      { property: "og:title", content: "Activate your plan — JumboCM" },
+      { property: "og:description", content: "Review and activate your investment plan." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: ConfirmInvestment,
+  component: ActivatePlan,
 });
 
-function formatDate(d: Date) {
-  return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+function shortDate(d: Date) {
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
 /**
- * Full-screen review step. Every plan figure, the term and its validity are laid
- * out in normal document flow, and the action bar is pinned to the bottom of the
- * viewport with the page padded beneath it — so no button or message ever sits on
- * top of the details while the customer decides.
+ * One screen, no scrolling: the plan, its figures and the term all fit above a
+ * fixed action bar, so the customer decides without hunting through a page.
  */
-function ConfirmInvestment() {
+function ActivatePlan() {
   const { planId } = Route.useParams();
   const { amount: amountParam } = Route.useSearch();
   const { user, loading } = useAuth();
@@ -81,6 +75,11 @@ function ConfirmInvestment() {
 
   const [amountInput, setAmountInput] = useState<number | null>(null);
 
+  // Opening a different plan starts from that plan's own amount.
+  useEffect(() => {
+    setAmountInput(null);
+  }, [planId]);
+
   useEffect(() => {
     if (plan && amountInput === null) {
       setAmountInput(
@@ -101,16 +100,17 @@ function ConfirmInvestment() {
   const totalProfit = plan ? dailyProfit * plan.duration_days : 0;
   const totalReturn = amount + totalProfit;
   const shortfall = Math.max(1, amount - balance);
+  const insufficient = amount > balance;
 
-  const startDate = new Date();
-  const maturityDate = plan
-    ? new Date(startDate.getTime() + plan.duration_days * 24 * 60 * 60 * 1000)
-    : startDate;
+  const start = new Date();
+  const maturity = plan
+    ? new Date(start.getTime() + plan.duration_days * 24 * 60 * 60 * 1000)
+    : start;
 
   /**
    * Wallet can't cover the amount: send the customer straight to the payment
-   * page with the missing amount already filled in, and with this plan attached
-   * so it activates as soon as the deposit is approved.
+   * method picker with the missing amount filled in, and keep this plan attached
+   * so it activates as soon as that deposit is approved.
    */
   function activateOrDeposit() {
     if (!plan) return;
@@ -144,7 +144,7 @@ function ConfirmInvestment() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background">
+      <div className="flex h-dvh items-center justify-center bg-background">
         <Loader2 className="h-6 w-6 animate-spin text-primary" />
       </div>
     );
@@ -152,7 +152,7 @@ function ConfirmInvestment() {
 
   if (!plan) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background p-6 text-center">
+      <div className="flex h-dvh items-center justify-center bg-background p-6 text-center">
         <div>
           <h1 className="font-display text-2xl text-primary">{t("Plan not found")}</h1>
           <Button className="mt-4" onClick={() => navigate({ to: "/dashboard/invest" })}>
@@ -165,13 +165,12 @@ function ConfirmInvestment() {
 
   const outOfRange =
     plan.amount_type !== "fixed" && (amount < plan.min_amount || amount > plan.max_amount);
-  const insufficient = amount > balance;
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="flex h-dvh flex-col overflow-hidden bg-background">
       {/* App bar */}
-      <header className="sticky top-0 z-20 border-b border-border/70 bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-        <div className="mx-auto flex h-14 w-full max-w-md items-center gap-2 px-3">
+      <header className="shrink-0 border-b border-border/60 px-3 pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex h-12 w-full max-w-md items-center gap-1.5">
           <button
             type="button"
             aria-label={t("Back to plans")}
@@ -181,11 +180,11 @@ function ConfirmInvestment() {
             <ChevronLeft className="h-5 w-5" />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              {t("Step 3 of 3 · Review")}
+            <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              {t("Step 3 of 3")}
             </p>
             <h1 className="truncate text-[15px] font-semibold leading-tight text-foreground">
-              {t("Confirm your investment")}
+              {t("Activate plan")}
             </h1>
           </div>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success/10 px-2 py-1 text-[10px] font-semibold text-success">
@@ -194,205 +193,218 @@ function ConfirmInvestment() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-md space-y-3 px-4 pb-40 pt-3">
-        {/* Plan hero */}
-        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#06333B] via-[#0B4E57] to-[#127A6E] p-4 text-white shadow-[0_20px_50px_-32px_rgba(6,51,59,0.9)]">
-          <span
-            aria-hidden
-            className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-white/10 blur-3xl"
-          />
-          <div className="relative flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/80">
-                <ShieldCheck className="h-3 w-3" /> {t("Investment plan")}
-              </span>
-              <h2 className="mt-2 font-display text-[24px] leading-tight">{plan.name}</h2>
-              {plan.description && (
-                <p className="mt-1.5 text-[12px] leading-relaxed text-white/75">
-                  {plan.description}
+      {/* Everything fits; only a very short display ever needs to scroll */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto w-full max-w-md space-y-2.5 px-4 py-2.5">
+          {/* Plan summary */}
+          <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#06333B] via-[#0B4E57] to-[#127A6E] p-3.5 text-white">
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -right-10 -top-14 h-32 w-32 rounded-full bg-white/10 blur-3xl"
+            />
+            <div className="relative flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-[0.16em] text-white/75">
+                  <ShieldCheck className="h-2.5 w-2.5" /> {t("Plan")}
+                </span>
+                <h2 className="mt-1.5 truncate font-display text-[21px] leading-tight">
+                  {plan.name}
+                </h2>
+                <p className="mt-0.5 text-[10px] text-white/60">
+                  {t("{days} days", { days: plan.duration_days })} ·{" "}
+                  {t(payoutLabel(plan.payout_frequency))}
+                </p>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="text-[8px] uppercase tracking-wider text-white/55">
+                  {t("Daily profit")}
+                </p>
+                <p className="mt-0.5 text-[17px] font-bold leading-none tabular-nums text-[#C9F158]">
+                  {formatXAF(dailyProfit)}
+                </p>
+                <p className="mt-1 text-[8px] text-white/50">
+                  {plan.profit_type === "percent"
+                    ? `${Number(plan.daily_roi_percent)}% ${t("per day")}`
+                    : t("per day")}
+                </p>
+              </div>
+            </div>
+
+            <div className="relative mt-2.5 grid grid-cols-2 gap-2 border-t border-white/10 pt-2.5">
+              <div>
+                <p className="text-[8px] uppercase tracking-wider text-white/55">
+                  {t("You invest")}
+                </p>
+                <p className="mt-0.5 text-[14px] font-bold leading-none tabular-nums">
+                  {formatXAF(amount)}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-[8px] uppercase tracking-wider text-white/55">
+                  {t("Total profit")}
+                </p>
+                <p className="mt-0.5 text-[14px] font-bold leading-none tabular-nums text-[#C9F158]">
+                  {formatXAF(totalProfit)}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Amount */}
+          {plan.amount_type !== "fixed" ? (
+            <section className="rounded-2xl border border-border bg-card px-3.5 py-2.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <label htmlFor="amount" className="text-[11px] font-medium text-muted-foreground">
+                  {t("Amount to invest")}
+                </label>
+                <span className="text-[9px] tabular-nums text-muted-foreground/80">
+                  {formatXAF(plan.min_amount)} – {formatXAF(plan.max_amount)}
+                </span>
+              </div>
+              <div className="mt-1.5 flex items-center gap-2 rounded-xl border border-border bg-secondary/40 px-2.5 py-1.5 focus-within:border-primary/60">
+                <input
+                  id="amount"
+                  type="number"
+                  inputMode="numeric"
+                  step={500}
+                  min={plan.min_amount}
+                  max={plan.max_amount}
+                  value={amountInput ?? plan.min_amount}
+                  onChange={(e) => setAmountInput(Number(e.target.value))}
+                  className="min-w-0 flex-1 bg-transparent text-[18px] font-bold tabular-nums text-foreground outline-none"
+                />
+                <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  XAF
+                </span>
+              </div>
+              {outOfRange && (
+                <p className="mt-1 text-[10px] font-medium text-destructive">
+                  {t("Between {min} and {max}.", {
+                    min: formatXAF(plan.min_amount),
+                    max: formatXAF(plan.max_amount),
+                  })}
                 </p>
               )}
-            </div>
-            <div className="shrink-0 rounded-2xl bg-white/10 px-3 py-2 text-right backdrop-blur">
-              <p className="text-[9px] uppercase tracking-wider text-white/60">
-                {t("Daily profit")}
-              </p>
-              <p className="mt-0.5 text-[15px] font-bold leading-none tabular-nums text-[#C9F158]">
-                {formatXAF(dailyProfit)}
-              </p>
-              <p className="mt-1 text-[9px] text-white/55">
-                {plan.profit_type === "percent"
-                  ? `${Number(plan.daily_roi_percent)}% ${t("per day")}`
-                  : t("per day")}
-              </p>
-            </div>
-          </div>
-
-          <div className="relative mt-4 grid grid-cols-2 gap-2">
-            <div className="rounded-2xl bg-white/10 px-3 py-2.5">
-              <p className="text-[9px] uppercase tracking-wider text-white/60">{t("You invest")}</p>
-              <p className="mt-1 text-[15px] font-bold leading-none tabular-nums">
-                {formatXAF(amount)}
-              </p>
-              <p className="mt-1 text-[9px] tabular-nums text-white/55">≈ {formatUSD(amount)}</p>
-            </div>
-            <div className="rounded-2xl bg-white/10 px-3 py-2.5">
-              <p className="text-[9px] uppercase tracking-wider text-white/60">
-                {t("Total profit")}
-              </p>
-              <p className="mt-1 text-[15px] font-bold leading-none tabular-nums text-[#C9F158]">
-                {formatXAF(totalProfit)}
-              </p>
-              <p className="mt-1 text-[9px] text-white/55">
-                {t("over {days} days", { days: plan.duration_days })}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Amount */}
-        {plan.amount_type !== "fixed" ? (
-          <section className="rounded-3xl border border-border bg-card p-4">
-            <div className="flex items-baseline justify-between gap-2">
-              <label htmlFor="amount" className="text-[13px] font-semibold text-foreground">
+            </section>
+          ) : (
+            <section className="flex items-center justify-between rounded-2xl border border-border bg-card px-3.5 py-2.5">
+              <span className="text-[11px] font-medium text-muted-foreground">
                 {t("Amount to invest")}
-              </label>
-              <span className="text-[10px] tabular-nums text-muted-foreground">
-                {formatXAF(plan.min_amount)} – {formatXAF(plan.max_amount)}
               </span>
+              <span className="text-[14px] font-bold tabular-nums text-foreground">
+                {formatXAF(amount)}
+              </span>
+            </section>
+          )}
+
+          {/* Plan details — every figure, in a compact grid */}
+          <section className="overflow-hidden rounded-2xl border border-border bg-card">
+            <div className="flex items-center gap-1.5 border-b border-border px-3.5 py-1.5">
+              <TrendingUp className="h-3.5 w-3.5 text-primary" />
+              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-foreground">
+                {t("Plan details")}
+              </h3>
             </div>
-            <div className="mt-2.5 flex items-center gap-2 rounded-2xl border border-border bg-secondary/40 px-3 py-2 focus-within:border-primary/60">
-              <input
-                id="amount"
-                type="number"
-                inputMode="numeric"
-                step={500}
-                min={plan.min_amount}
-                max={plan.max_amount}
-                value={amountInput ?? plan.min_amount}
-                onChange={(e) => setAmountInput(Number(e.target.value))}
-                className="min-w-0 flex-1 bg-transparent text-[22px] font-bold tabular-nums text-foreground outline-none"
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 px-3.5 py-2">
+              <Tile label={t("Daily profit")} value={formatXAF(dailyProfit)} accent />
+              <Tile
+                label={t("Payout")}
+                value={t(payoutLabel(plan.payout_frequency))}
+                align="right"
               />
-              <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                XAF
-              </span>
-            </div>
-            {outOfRange && (
-              <p className="mt-2 text-[11px] font-medium text-destructive">
-                {t("Enter an amount between {min} and {max}.", {
-                  min: formatXAF(plan.min_amount),
-                  max: formatXAF(plan.max_amount),
+              <Tile label={t("Duration")} value={t("{days} days", { days: plan.duration_days })} />
+              <Tile
+                label={t("Total profit")}
+                value={formatXAF(totalProfit)}
+                accent
+                align="right"
+              />
+              <Tile label={t("Capital at expiry")} value={formatXAF(amount)} />
+              <Tile
+                label={t("Total back")}
+                value={formatXAF(totalReturn)}
+                strong
+                align="right"
+              />
+            </dl>
+          </section>
+
+          {/* Validity */}
+          <section className="flex items-center gap-2.5 rounded-2xl border border-border bg-card px-3.5 py-2.5">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-primary/10">
+              <CalendarClock className="h-3.5 w-3.5 text-primary" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[8px] font-semibold uppercase tracking-wider text-muted-foreground">
+                {t("Validity")}
+              </p>
+              <p className="truncate text-[11.5px] font-semibold text-foreground">
+                {shortDate(start)} – {maturity.toLocaleDateString(undefined, {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
                 })}
               </p>
-            )}
-          </section>
-        ) : (
-          <section className="flex items-center justify-between rounded-3xl border border-border bg-card px-4 py-3">
-            <div>
-              <p className="text-[13px] font-semibold text-foreground">{t("Amount to invest")}</p>
-              <p className="mt-0.5 text-[10px] text-muted-foreground">{t("Fixed plan amount")}</p>
             </div>
-            <p className="text-[16px] font-bold tabular-nums text-foreground">{formatXAF(amount)}</p>
-          </section>
-        )}
-
-        {/* Plan details */}
-        <section className="overflow-hidden rounded-3xl border border-border bg-card">
-          <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-            <TrendingUp className="h-4 w-4 text-primary" />
-            <h3 className="text-[13px] font-semibold text-foreground">{t("Plan details")}</h3>
-          </div>
-          <dl className="divide-y divide-border/70 px-4">
-            <Row label={t("Daily profit")} value={formatXAF(dailyProfit)} accent />
-            <Row label={t("Payout schedule")} value={t(payoutLabel(plan.payout_frequency))} />
-            <Row
-              label={t("Duration")}
-              value={t("{days} days", { days: plan.duration_days })}
-            />
-            <Row
-              label={t("Total profit ({days} days)", { days: plan.duration_days })}
-              value={formatXAF(totalProfit)}
-              accent
-            />
-            <Row label={t("Capital returned at expiry")} value={formatXAF(amount)} />
-            <Row label={t("Total back at maturity")} value={formatXAF(totalReturn)} strong />
-          </dl>
-        </section>
-
-        {/* Validity */}
-        <section className="overflow-hidden rounded-3xl border border-border bg-card">
-          <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-            <CalendarClock className="h-4 w-4 text-primary" />
-            <h3 className="text-[13px] font-semibold text-foreground">{t("Validity")}</h3>
-          </div>
-          <dl className="divide-y divide-border/70 px-4">
-            <Row label={t("Starts")} value={formatDate(startDate)} />
-            <Row label={t("Matures")} value={formatDate(maturityDate)} />
-            <Row label={t("Term")} value={t("{days} days", { days: plan.duration_days })} />
-          </dl>
-          <p className="flex items-start gap-1.5 px-4 py-3 text-[11px] leading-relaxed text-muted-foreground">
-            <CalendarDays className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />
-            {t(
-              "Profit is credited on the payout schedule above for {days} days. Your capital returns to your wallet when the plan matures.",
-              { days: plan.duration_days },
-            )}
-          </p>
-        </section>
-
-        {/* Wallet */}
-        <section
-          className={cn(
-            "rounded-3xl border p-4",
-            insufficient ? "border-warning/40 bg-warning/[0.07]" : "border-border bg-card",
-          )}
-        >
-          <div className="flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground">
-              <Wallet className="h-3.5 w-3.5" /> {t("Wallet balance")}
-            </span>
-            <span
-              className={cn(
-                "text-[14px] font-bold tabular-nums",
-                insufficient ? "text-warning" : "text-foreground",
-              )}
-            >
-              {formatXAF(balance)}
-            </span>
-          </div>
-          {insufficient && (
-            <div className="mt-2.5 border-t border-warning/25 pt-2.5">
-              <p className="text-[12px] font-semibold text-warning">
-                {t("You need {amount} more", { amount: formatXAF(shortfall) })}
+            <div className="shrink-0 text-right">
+              <p className="text-[8px] uppercase tracking-wider text-muted-foreground">
+                {t("Term")}
               </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+              <p className="text-[11.5px] font-semibold tabular-nums text-foreground">
+                {t("{days} days", { days: plan.duration_days })}
+              </p>
+            </div>
+          </section>
+
+          {/* Wallet */}
+          <section
+            className={cn(
+              "rounded-2xl border px-3.5 py-2",
+              insufficient ? "border-warning/40 bg-warning/[0.07]" : "border-border bg-card",
+            )}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+                <Wallet className="h-3.5 w-3.5" /> {t("Wallet")}
+              </span>
+              <span
+                className={cn(
+                  "text-[12.5px] font-bold tabular-nums",
+                  insufficient ? "text-warning" : "text-foreground",
+                )}
+              >
+                {insufficient
+                  ? t("{amount} short", { amount: formatXAF(shortfall) })
+                  : formatXAF(balance)}
+              </span>
+            </div>
+            {insufficient && (
+              <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
                 {t(
-                  "Pay the difference now and this plan activates automatically once your deposit is approved.",
+                  "Pay the difference now — the plan activates automatically once your deposit is approved.",
                 )}
               </p>
-            </div>
-          )}
-        </section>
+            )}
+          </section>
+        </div>
+      </div>
 
-        <p className="px-2 pb-1 text-center text-[10px] leading-relaxed text-muted-foreground">
-          {t(
-            "Investments carry risk. Projected profit depends on the plan's daily rate and term. Past performance does not guarantee future returns.",
-          )}
-        </p>
-      </main>
-
-      {/* Pinned action — the page is padded beneath it, so it never covers details */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border/70 bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
-        <div className="mx-auto w-full max-w-md px-4 py-3">
-          <div className="mb-2 flex items-baseline justify-between gap-2">
-            <span className="text-[11px] text-muted-foreground">{t("Total back at maturity")}</span>
-            <span className="text-[13px] font-bold tabular-nums text-foreground">
+      {/* Action bar */}
+      <div className="shrink-0 border-t border-border/60 bg-background px-4 pb-[calc(env(safe-area-inset-bottom)+0.6rem)] pt-2">
+        <div className="mx-auto w-full max-w-md">
+          <div className="mb-1.5 flex items-baseline justify-between gap-2">
+            <span className="text-[10px] text-muted-foreground">{t("Total back")}</span>
+            <span className="text-[12px] font-bold tabular-nums text-foreground">
               {formatXAF(totalReturn)}
+              <span className="ml-1.5 text-[10px] font-normal text-muted-foreground">
+                ≈ {formatUSD(totalReturn)}
+              </span>
             </span>
           </div>
           <div className="flex gap-2">
             <Button
               variant="outline"
-              className="h-12 rounded-2xl px-4 text-[13px] font-semibold"
+              className="h-11 rounded-2xl px-4 text-[12px] font-semibold"
               onClick={() => navigate({ to: "/dashboard/invest" })}
             >
               {t("Cancel")}
@@ -400,7 +412,7 @@ function ConfirmInvestment() {
             <Button
               onClick={activateOrDeposit}
               disabled={busy || outOfRange}
-              className="h-12 flex-1 rounded-2xl text-[13px] font-semibold"
+              className="h-11 flex-1 rounded-2xl text-[12.5px] font-semibold"
             >
               {busy ? (
                 <>
@@ -413,7 +425,7 @@ function ConfirmInvestment() {
                 </>
               ) : (
                 <>
-                  {t("Confirm investment")}
+                  {t("Activate plan")}
                   <ArrowRight className="ml-1.5 h-4 w-4" />
                 </>
               )}
@@ -425,25 +437,29 @@ function ConfirmInvestment() {
   );
 }
 
-function Row({
+function Tile({
   label,
   value,
   accent,
   strong,
+  align,
 }: {
   label: string;
   value: string;
   accent?: boolean;
   strong?: boolean;
+  align?: "right";
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-2.5">
-      <dt className="text-[12px] text-muted-foreground">{label}</dt>
+    <div className={cn("min-w-0", align === "right" && "text-right")}>
+      <dt className="truncate text-[8px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </dt>
       <dd
         className={cn(
-          "text-right text-[13px] font-semibold tabular-nums",
+          "mt-0.5 truncate text-[12px] font-semibold tabular-nums",
           accent ? "text-success" : "text-foreground",
-          strong && "text-[14px] font-bold",
+          strong && "text-[13px] font-bold",
         )}
       >
         {value}

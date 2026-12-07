@@ -105,7 +105,7 @@ export function PlanOption({
           {t("Capital returned at expiry")}
         </span>
         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary">
-          {t("Review plan")} <ArrowRight className="h-3.5 w-3.5" />
+          {t("Activate plan")} <ArrowRight className="h-3.5 w-3.5" />
         </span>
       </div>
     </motion.button>
