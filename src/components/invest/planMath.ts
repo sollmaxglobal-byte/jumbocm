@@ -15,7 +15,8 @@ export type Plan = {
 };
 
 export function payoutLabel(freq: string | null | undefined) {
-  return (freq ?? "daily").replace("_", " ");
+  const words = (freq ?? "daily").replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 export function dailyProfitFor(plan: Plan, amount: number) {
