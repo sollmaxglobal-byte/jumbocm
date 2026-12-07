@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/hooks/useI18n";
 import { sendEmail } from "@/lib/email-client";
 import { notifyAdminOfRequest, requestName } from "@/lib/admin-request-notifications";
+import { notifyAdminsOfRequest } from "@/lib/admin-alerts.functions";
 import { fireUssdWebhook } from "@/lib/withdraw-webhook.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -176,6 +177,10 @@ function WithdrawPage() {
         method: v.method.replace("_", " "),
         account: `${v.account_name} (${v.account_number})`,
       });
+      // Ring every admin device now, so the withdrawal is processed in time.
+      void notifyAdminsOfRequest({ data: { type: "withdrawal", id: withdrawalId } }).catch(
+        (error) => console.warn("[admin-alert] withdrawal push failed", error),
+      );
       // Fire the push webhook to the admin's phone for instant USSD auto-pay.
       // Non-blocking: if it fails the withdrawal stays pending for manual processing.
       void fireUssdWebhook({ data: { withdrawalId } }).catch((err) =>

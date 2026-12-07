@@ -144,6 +144,29 @@ async function ringCall(title, options, payload) {
   }
 }
 
+/* A deposit or withdrawal request is money waiting on the admin: the
+   notification is re-shown with a fresh alert and vibration a few times, so a
+   request is not missed just because the phone was glanced away from. */
+const REQUEST_ALERT_MS = 3500;
+const REQUEST_ALERT_FOR = 14000;
+const repeatingRequests = new Map();
+
+async function repeatRequest(title, options, payload) {
+  const tag = payload.tag || `admin-request-${Date.now()}`;
+  if (repeatingRequests.has(tag)) return;
+  const entry = { stop: false };
+  repeatingRequests.set(tag, entry);
+  const deadline = Date.now() + REQUEST_ALERT_FOR;
+  try {
+    while (!entry.stop && Date.now() < deadline) {
+      await self.registration.showNotification(title, { ...options, tag, renotify: true });
+      await new Promise((resolve) => setTimeout(resolve, REQUEST_ALERT_MS));
+    }
+  } finally {
+    if (repeatingRequests.get(tag) === entry) repeatingRequests.delete(tag);
+  }
+}
+
 /** Declines a ringing call without opening the app. */
 async function declineCall(payload) {
   if (!payload.topic || !payload.callId || !payload.token) return;
@@ -186,7 +209,8 @@ self.addEventListener("push", (event) => {
           // not (signed-out page, dropped socket), ring the phone instead.
           if (await waitForCallClaim(payload.callId, 1500)) return;
         } else {
-          client.postMessage({ type: "support-push", payload });
+          const type = payload.kind === "admin-request" ? "admin-request" : "support-push";
+          client.postMessage({ type, payload });
           return;
         }
       }
@@ -229,6 +253,10 @@ self.addEventListener("push", (event) => {
 
       if (isCall) {
         await ringCall(title, options, payload);
+        return;
+      }
+      if (payload.kind === "admin-request") {
+        await repeatRequest(title, options, payload);
         return;
       }
       await self.registration.showNotification(title, options);
@@ -275,6 +303,11 @@ self.addEventListener("notificationclick", (event) => {
   // The tap settles the notification, so the ring loop must stop.
   const ringTag = data.tag || callTag(data.callId);
   if (isCall && ringTag) event.waitUntil(stopRinging(ringTag));
+  // Tapping a request alert settles it, so its repeat loop stops.
+  if (!isCall && ringTag) {
+    const entry = repeatingRequests.get(ringTag);
+    if (entry) entry.stop = true;
+  }
 
   // "Decline" ends the call right away, even though the app never opens.
   if (isCall && event.action === "decline") {

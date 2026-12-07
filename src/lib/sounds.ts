@@ -156,6 +156,99 @@ export function playNotificationSound() {
   tone(ctx, { freq: 3135.96, at: at + 0.17, duration: 0.42, level: 0.03 });
 }
 
+/**
+ * The admin console alert: a two-tone announcement chime (D6 answered by A5)
+ * with a warm body underneath, played twice. It is deliberately the loudest
+ * voice in the app and nothing like a phone ringtone, so a new chat, deposit or
+ * withdrawal request is heard across a room even on a small phone speaker.
+ */
+function adminPhrase(ctx: AudioContext, at: number, level: number) {
+  const master = ctx.createGain();
+  master.gain.value = level;
+  master.connect(output(ctx));
+
+  // A short echo tail gives the chime presence without turning it into a ringtone.
+  const delay = ctx.createDelay(0.4);
+  delay.delayTime.value = 0.17;
+  const feedback = ctx.createGain();
+  feedback.gain.value = 0.18;
+  const wet = ctx.createGain();
+  wet.gain.value = 0.26;
+  delay.connect(feedback).connect(delay);
+  delay.connect(wet).connect(master);
+
+  const bell = (freq: number, offset: number, duration: number, noteLevel: number) => {
+    tone(ctx, {
+      freq,
+      at: at + offset,
+      duration,
+      level: noteLevel,
+      type: "triangle",
+      partials: [1, 2, 3],
+      attack: 0.006,
+      destination: master,
+    });
+    tone(ctx, {
+      freq,
+      at: at + offset,
+      duration: duration * 0.8,
+      level: noteLevel * 0.45,
+      type: "sine",
+      partials: [1, 2, 4],
+      attack: 0.005,
+      destination: delay,
+    });
+  };
+
+  bell(1174.66, 0, 0.42, 0.34);
+  bell(880, 0.26, 0.9, 0.3);
+  // Body an octave and a half down: keeps it full and carries on a phone speaker.
+  tone(ctx, {
+    freq: 293.66,
+    at,
+    duration: 1.15,
+    level: 0.1,
+    partials: [1, 2],
+    destination: master,
+  });
+}
+
+/** One professional, loud admin alert (two chime phrases, ~2 s). */
+export function playAdminAlertSound() {
+  if (typeof window === "undefined") return;
+  const ctx = ensureContext();
+  if (!ctx) return;
+  const at = ctx.currentTime + 0.02;
+  adminPhrase(ctx, at, 1);
+  adminPhrase(ctx, at + 1.05, 1);
+}
+
+let adminAlertTimer: number | null = null;
+
+/**
+ * Keeps repeating the admin alert until stopped, so a request that nobody is
+ * looking at cannot be missed. Used while the alert banner is on screen.
+ */
+export function startAdminAlertLoop(repeats = 3, gapMs = 9000) {
+  if (typeof window === "undefined") return;
+  stopAdminAlertLoop();
+  let left = Math.max(1, repeats);
+  const tick = () => {
+    playAdminAlertSound();
+    left -= 1;
+    if (left > 0) adminAlertTimer = window.setTimeout(tick, gapMs);
+  };
+  tick();
+}
+
+/** Silences the repeating admin alert (banner dismissed or opened). */
+export function stopAdminAlertLoop() {
+  if (adminAlertTimer !== null) {
+    window.clearTimeout(adminAlertTimer);
+    adminAlertTimer = null;
+  }
+}
+
 /** Soft confirmation blip when the user's own message leaves the device. */
 export function playSendSound() {
   if (typeof window === "undefined") return;

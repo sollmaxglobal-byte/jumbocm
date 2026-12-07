@@ -24,6 +24,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { PushSetup } from "@/components/PushSetup";
 import { AdminDeviceAlerts } from "@/components/admin/AdminDeviceAlerts";
 import { AdminSupportInboxBanner } from "@/components/support/AdminSupportInboxBanner";
+import { AdminRequestAlerts } from "@/components/admin/AdminRequestAlerts";
 import { SupportCallProvider } from "@/components/support/SupportCallCenter";
 
 export const Route = createFileRoute("/admin")({
@@ -74,6 +75,7 @@ function AdminLayout() {
   return (
     <SupportCallProvider role="admin">
       <div className="min-h-screen bg-background">
+        <AdminRequestAlerts />
         <AdminSupportInboxBanner />
         <PushSetup />
         <header className="sticky top-0 z-30 border-b border-border bg-sidebar text-sidebar-foreground">
