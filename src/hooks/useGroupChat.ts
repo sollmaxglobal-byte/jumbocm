@@ -41,11 +41,6 @@ function sortCalls(rows: GroupCall[]) {
   return [...rows].sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
 }
 
-/** The shared meeting room everybody joins for a scheduled group call. */
-export function callLink(room: string) {
-  return `https://meet.jit.si/jumbocm-${room}`;
-}
-
 export function callWhen(iso: string) {
   return format(new Date(iso), "EEE d MMM 'at' HH:mm");
 }
@@ -233,6 +228,7 @@ export function useGroupChat() {
     loading,
     unavailable,
     error,
+    displayName,
     send,
     scheduleCall,
     cancelCall,

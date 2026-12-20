@@ -11,7 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { callLink, callWhen, type GroupCall } from "@/hooks/useGroupChat";
+import { callWhen, type GroupCall } from "@/hooks/useGroupChat";
 
 /** Rounds the picker to the next half hour so a new call never starts in the past. */
 function defaultSlot() {
@@ -27,12 +27,24 @@ function defaultSlot() {
 type Props = {
   calls: GroupCall[];
   isAdmin: boolean;
+  /** The call this member is already in, if any. */
+  activeCallId: string | null;
+  joining: boolean;
+  onJoin: (call: GroupCall) => Promise<void> | void;
   onSchedule: (input: { title: string; note: string; scheduledAt: string }) => Promise<void>;
   onCancel: (id: string) => Promise<void>;
 };
 
 /** The next scheduled group call, plus the admin's scheduling dialog. */
-export function GroupCallCard({ calls, isAdmin, onSchedule, onCancel }: Props) {
+export function GroupCallCard({
+  calls,
+  isAdmin,
+  activeCallId,
+  joining,
+  onJoin,
+  onSchedule,
+  onCancel,
+}: Props) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("Community group call");
   const [note, setNote] = useState("");
@@ -77,14 +89,15 @@ export function GroupCallCard({ calls, isAdmin, onSchedule, onCancel }: Props) {
             {next.note ? <p className="mt-1 text-[12px] text-white/70">{next.note}</p> : null}
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <a
-              href={callLink(next.room)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#00FF88] px-3 py-2 text-[12px] font-semibold text-[#04120B]"
+            <button
+              type="button"
+              onClick={() => void onJoin(next)}
+              disabled={joining || Boolean(activeCallId)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#00FF88] px-3 py-2 text-[12px] font-semibold text-[#04120B] disabled:opacity-50"
             >
-              <Video className="h-3.5 w-3.5" /> Join
-            </a>
+              <Video className="h-3.5 w-3.5" />
+              {activeCallId === next.id ? "In call" : joining ? "Joining…" : "Join"}
+            </button>
             {isAdmin && (
               <button
                 type="button"
