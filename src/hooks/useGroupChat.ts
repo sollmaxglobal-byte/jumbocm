@@ -57,10 +57,13 @@ export function useGroupChat() {
   const myName = useRef<string | null>(null);
 
   const upsert = useCallback((row: GroupMessage) => {
+    // Keep the updater pure: React may call it twice in development, so
+    // mutating `seen` inside it would drop a newly arrived message.
     setMessages((prev) => {
-      if (seen.current.has(row.id)) return prev.map((item) => (item.id === row.id ? row : item));
-      seen.current.add(row.id);
-      return sortMessages([...prev, row]);
+      const exists = prev.some((item) => item.id === row.id);
+      return exists
+        ? prev.map((item) => (item.id === row.id ? row : item))
+        : sortMessages([...prev, row]);
     });
   }, []);
 
@@ -112,6 +115,7 @@ export function useGroupChat() {
         (payload) => {
           const row = payload.new as unknown as GroupMessage;
           if (row.sender_id !== user.id && !seen.current.has(row.id)) playNotificationSound();
+          seen.current.add(row.id);
           upsert(row);
         },
       )
