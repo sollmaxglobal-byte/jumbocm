@@ -16,6 +16,7 @@ import {
   BellRing,
   MessageSquareText,
   Headphones,
+  CalendarClock,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useAppPresence } from "@/hooks/useAppPresence";
@@ -44,6 +45,7 @@ const NAV: NavItem[] = [
   { to: "/admin/emails", label: "Email templates", icon: Mail },
   { to: "/admin/push", label: "Push notifications", icon: BellRing },
   { to: "/admin/support", label: "Support chat", icon: Headphones },
+  { to: "/admin/meetings", label: "Group meetings", icon: CalendarClock },
   { to: "/dashboard/group-chat", label: "Group chat", icon: MessageSquareText },
   { to: "/admin/settings", label: "Site settings", icon: Cog },
 ];

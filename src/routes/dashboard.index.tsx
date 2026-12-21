@@ -18,7 +18,9 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/hooks/useI18n";
+import { useSupportUnread } from "@/hooks/useSupportChat";
 import { DashboardBottomNav } from "@/components/DashboardBottomNav";
+import { SupportUnreadBadge } from "@/components/support/SupportUnreadBadge";
 import { RecentActivityCard } from "@/components/dashboard/RecentActivityCard";
 import { formatUSD, formatXAF, XAF_PER_USD } from "@/lib/format";
 
@@ -94,6 +96,7 @@ const GREEN = "#00FF88";
 function DashboardHome() {
   const { user } = useAuth();
   const { t } = useI18n();
+  const { count: supportUnread } = useSupportUnread();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [investments, setInvestments] = useState<ActiveInvestment[]>([]);
   const [totalWithdrawn, setTotalWithdrawn] = useState(0);
@@ -175,16 +178,30 @@ function DashboardHome() {
               {flag && <span className="ml-2">{flag}</span>}
             </p>
           </div>
-          <Link
-            to="/dashboard/profile"
-            aria-label={t("Profile")}
-            className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#00FF88] to-[#0E9F6E] text-sm font-bold text-[#04120B] ring-2 ring-[#00FF88]/30"
-          >
-            {firstName.charAt(0).toUpperCase()}
-            <span className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full bg-[#0A0B0D]">
-              <Star className="h-3 w-3 fill-[#00FF88] text-[#00FF88]" />
-            </span>
-          </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              to="/dashboard/support"
+              aria-label={supportUnread > 0 ? `${t("Support")} (${supportUnread})` : t("Support")}
+              className={`relative grid h-11 w-11 place-items-center rounded-full border bg-[#101113] transition active:scale-95 ${
+                supportUnread > 0
+                  ? "border-[#25D366]/50 text-white shadow-[0_0_0_3px_rgba(37,211,102,0.12)]"
+                  : "border-white/10 text-white/70"
+              }`}
+            >
+              <Headphones className="h-5 w-5" />
+              <SupportUnreadBadge count={supportUnread} className="absolute -right-1 -top-1" />
+            </Link>
+            <Link
+              to="/dashboard/profile"
+              aria-label={t("Profile")}
+              className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#00FF88] to-[#0E9F6E] text-sm font-bold text-[#04120B] ring-2 ring-[#00FF88]/30"
+            >
+              {firstName.charAt(0).toUpperCase()}
+              <span className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full bg-[#0A0B0D]">
+                <Star className="h-3 w-3 fill-[#00FF88] text-[#00FF88]" />
+              </span>
+            </Link>
+          </div>
         </header>
 
         {/* Balance hero */}
@@ -251,6 +268,7 @@ function DashboardHome() {
             label={t("Support")}
             icon={Headphones}
             tone="purple"
+            badge={supportUnread}
           />
         </section>
 
@@ -360,11 +378,13 @@ function QuickAction({
   label,
   icon: Icon,
   tone,
+  badge = 0,
 }: {
   to: string;
   label: string;
   icon: typeof ArrowDownLeft;
   tone: "green" | "blue" | "amber" | "purple";
+  badge?: number;
 }) {
   const tones: Record<string, string> = {
     green: "bg-[#00FF88]/15 text-[#00FF88]",
@@ -377,8 +397,9 @@ function QuickAction({
       to={to as never}
       className="flex flex-col items-center gap-2 rounded-2xl border border-white/5 bg-[#101113] px-1 py-3 transition active:scale-[0.97]"
     >
-      <span className={`grid h-10 w-10 place-items-center rounded-full ${tones[tone]}`}>
+      <span className={`relative grid h-10 w-10 place-items-center rounded-full ${tones[tone]}`}>
         <Icon className="h-5 w-5" />
+        <SupportUnreadBadge count={badge} className="absolute -right-1.5 -top-1.5" />
       </span>
       <span className="text-center text-[10px] font-medium leading-tight text-white/80">
         {label}

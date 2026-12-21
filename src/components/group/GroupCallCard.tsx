@@ -11,18 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { callWhen, type GroupCall } from "@/hooks/useGroupChat";
-
-/** Rounds the picker to the next half hour so a new call never starts in the past. */
-function defaultSlot() {
-  const next = new Date(Date.now() + 30 * 60 * 1000);
-  next.setMinutes(next.getMinutes() < 30 ? 30 : 0, 0, 0);
-  if (next.getMinutes() === 0) next.setHours(next.getHours() + 1);
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}T${pad(
-    next.getHours(),
-  )}:${pad(next.getMinutes())}`;
-}
+import { callWhen, nextMeetingSlot, type GroupCall } from "@/hooks/useGroupCalls";
 
 type Props = {
   calls: GroupCall[];
@@ -48,7 +37,7 @@ export function GroupCallCard({
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("Community group call");
   const [note, setNote] = useState("");
-  const [slot, setSlot] = useState(defaultSlot);
+  const [slot, setSlot] = useState(nextMeetingSlot);
   const [busy, setBusy] = useState(false);
 
   const next = calls[0] ?? null;
@@ -61,7 +50,7 @@ export function GroupCallCard({
       await onSchedule({ title, note, scheduledAt: new Date(slot).toISOString() });
       setOpen(false);
       setNote("");
-      setSlot(defaultSlot());
+      setSlot(nextMeetingSlot());
     } finally {
       setBusy(false);
     }

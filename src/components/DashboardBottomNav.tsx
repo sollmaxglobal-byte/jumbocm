@@ -2,6 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Headphones, Home, ReceiptText, Settings, TrendingUp } from "lucide-react";
 import { useI18n } from "@/hooks/useI18n";
 import { useSupportUnread } from "@/hooks/useSupportChat";
+import { SupportUnreadBadge } from "@/components/support/SupportUnreadBadge";
 
 function NavItem({
   to,
@@ -25,11 +26,7 @@ function NavItem({
     >
       <span className="relative">
         <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 1.8} />
-        {badge > 0 && (
-          <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#00FF88] px-1 text-[9px] font-bold leading-none text-[#04120B]">
-            {badge > 9 ? "9+" : badge}
-          </span>
-        )}
+        <SupportUnreadBadge count={badge} className="absolute -right-2.5 -top-1.5 ring-[#0B0C0E]" />
       </span>
       <span className="leading-none">{label}</span>
     </Link>
