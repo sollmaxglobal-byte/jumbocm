@@ -4,7 +4,9 @@ import { format } from "date-fns";
 import { Loader2, MessagesSquare, PhoneCall, Send } from "lucide-react";
 import { toast } from "sonner";
 import { GroupCallCard } from "@/components/group/GroupCallCard";
-import { useGroupChat, type GroupMessage } from "@/hooks/useGroupChat";
+import { GroupCallRoom } from "@/components/group/GroupCallRoom";
+import { useGroupChat, type GroupCall, type GroupMessage } from "@/hooks/useGroupChat";
+import { useGroupCall } from "@/hooks/useGroupCall";
 import { sendPushNotification } from "@/lib/push.functions";
 
 export const Route = createFileRoute("/dashboard/group-chat")({
@@ -64,10 +66,12 @@ function GroupChatPage() {
     loading,
     unavailable,
     error,
+    displayName,
     send,
     scheduleCall,
     cancelCall,
   } = useGroupChat();
+  const groupCall = useGroupCall();
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
@@ -117,6 +121,10 @@ function GroupChatPage() {
     }
   }
 
+  async function joinScheduledCall(call: GroupCall) {
+    await groupCall.join(call, await displayName());
+  }
+
   if (unavailable) {
     return (
       <div className="mx-auto max-w-md rounded-3xl border border-white/[0.07] bg-[#111318] p-6 text-center">
@@ -151,11 +159,25 @@ function GroupChatPage() {
         </div>
       </header>
 
-      <GroupCallCard calls={calls} isAdmin={isAdmin} onSchedule={schedule} onCancel={cancel} />
+      <GroupCallCard
+        calls={calls}
+        isAdmin={isAdmin}
+        activeCallId={groupCall.active?.id ?? null}
+        joining={groupCall.joining}
+        onJoin={joinScheduledCall}
+        onSchedule={schedule}
+        onCancel={cancel}
+      />
 
       {error && (
         <div className="rounded-2xl border border-destructive/40 bg-destructive/10 p-3 text-[12.5px] text-destructive">
           {error}
+        </div>
+      )}
+
+      {groupCall.error && (
+        <div className="rounded-2xl border border-destructive/40 bg-destructive/10 p-3 text-[12.5px] text-destructive">
+          {groupCall.error}
         </div>
       )}
 
@@ -209,6 +231,16 @@ function GroupChatPage() {
           </button>
         </form>
       </div>
+
+      {groupCall.active && (
+        <GroupCallRoom
+          call={groupCall.active}
+          peers={groupCall.peers}
+          muted={groupCall.muted}
+          onToggleMute={groupCall.toggleMute}
+          onLeave={groupCall.leave}
+        />
+      )}
     </div>
   );
 }

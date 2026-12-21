@@ -38,12 +38,13 @@ export function useSupportThread(conversationId: string | null, role: SupportRol
   const seen = useRef<Set<string>>(new Set());
 
   const upsert = useCallback((row: SupportMessage) => {
+    // Keep the updater pure: React may call it twice in development, so
+    // mutating `seen` inside it would drop a newly arrived message.
     setMessages((prev) => {
-      if (seen.current.has(row.id)) {
-        return prev.map((item) => (item.id === row.id ? row : item));
-      }
-      seen.current.add(row.id);
-      return sortMessages([...prev, row]);
+      const exists = prev.some((item) => item.id === row.id);
+      return exists
+        ? prev.map((item) => (item.id === row.id ? row : item))
+        : sortMessages([...prev, row]);
     });
   }, []);
 
@@ -91,6 +92,7 @@ export function useSupportThread(conversationId: string | null, role: SupportRol
             const row = payload.new as unknown as SupportMessage;
             // A chime for the other side's message, never for our own echo.
             if (row.sender_role !== role && !seen.current.has(row.id)) playNotificationSound();
+            seen.current.add(row.id);
             upsert(row);
           } else if (payload.eventType === "UPDATE") {
             upsert(payload.new as unknown as SupportMessage);

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { callLink, callWhen, nextMeetingSlot, useGroupCalls } from "@/hooks/useGroupCalls";
+import { callWhen, nextMeetingSlot, useGroupCalls } from "@/hooks/useGroupCalls";
 import { sendPushNotification } from "@/lib/push.functions";
 
 export const Route = createFileRoute("/admin/meetings")({
@@ -217,14 +217,12 @@ function AdminMeetings() {
                     ) : null}
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <a
-                      href={callLink(call.room)}
-                      target="_blank"
-                      rel="noreferrer"
+                    <Link
+                      to="/dashboard/group-chat"
                       className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"
                     >
-                      <Video className="h-3.5 w-3.5" /> Join room
-                    </a>
+                      <Video className="h-3.5 w-3.5" /> Join in group chat
+                    </Link>
                     <Button
                       type="button"
                       variant="ghost"

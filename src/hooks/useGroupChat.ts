@@ -5,7 +5,7 @@ import { playNotificationSound } from "@/lib/sounds";
 import { useGroupCalls, type GroupCall } from "@/hooks/useGroupCalls";
 
 export type { GroupCall };
-export { callLink, callWhen } from "@/hooks/useGroupCalls";
+export { callWhen } from "@/hooks/useGroupCalls";
 
 export type GroupRole = "user" | "admin";
 
@@ -29,6 +29,7 @@ function sortMessages(rows: GroupMessage[]) {
   return [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at));
 }
 
+
 /** The shared community room: one thread every member reads and writes. */
 export function useGroupChat() {
   const { user, isAdmin } = useAuth();
@@ -49,10 +50,13 @@ export function useGroupChat() {
   } = useGroupCalls();
 
   const upsert = useCallback((row: GroupMessage) => {
+    // Keep the updater pure: React may call it twice in development, so
+    // mutating `seen` inside it would drop a newly arrived message.
     setMessages((prev) => {
-      if (seen.current.has(row.id)) return prev.map((item) => (item.id === row.id ? row : item));
-      seen.current.add(row.id);
-      return sortMessages([...prev, row]);
+      const exists = prev.some((item) => item.id === row.id);
+      return exists
+        ? prev.map((item) => (item.id === row.id ? row : item))
+        : sortMessages([...prev, row]);
     });
   }, []);
 
@@ -94,6 +98,7 @@ export function useGroupChat() {
         (payload) => {
           const row = payload.new as unknown as GroupMessage;
           if (row.sender_id !== user.id && !seen.current.has(row.id)) playNotificationSound();
+          seen.current.add(row.id);
           upsert(row);
         },
       )
@@ -160,6 +165,7 @@ export function useGroupChat() {
     loading: loading || callsLoading,
     unavailable: unavailable || callsUnavailable,
     error: error ?? callsError,
+    displayName,
     send,
     scheduleCall,
     cancelCall,
