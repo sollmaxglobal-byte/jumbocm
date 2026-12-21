@@ -193,8 +193,11 @@ export function useSupportUnread() {
   const [count, setCount] = useState(0);
   const [unavailable, setUnavailable] = useState(false);
   const opened = useRef<string | null>(null);
+  // Last unread number we saw, so a reply can chime exactly once.
+  const previousCount = useRef<number | null>(null);
 
   useEffect(() => {
+    previousCount.current = null;
     if (!user) {
       setCount(0);
       return;
@@ -210,7 +213,15 @@ export function useSupportUnread() {
         .eq("conversation_id", id)
         .eq("sender_role", "admin")
         .eq("read_by_user", false);
-      if (!cancelled) setCount(unread ?? 0);
+      if (cancelled) return;
+      const next = unread ?? 0;
+      const previous = previousCount.current;
+      previousCount.current = next;
+      setCount(next);
+      // A reply that lands while the customer is signed in gets a chime, on any
+      // dashboard screen. The first read only sets the baseline, so opening the
+      // app never rings for messages that were already waiting.
+      if (previous !== null && next > previous) playNotificationSound();
     };
 
     void (async () => {
