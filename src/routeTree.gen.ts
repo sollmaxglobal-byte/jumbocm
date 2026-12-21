@@ -28,6 +28,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminDepositsRouteImport } from './routes/admin.deposits'
 import { Route as AdminEmailsRouteImport } from './routes/admin.emails'
 import { Route as AdminInvestmentsRouteImport } from './routes/admin.investments'
+import { Route as AdminMeetingsRouteImport } from './routes/admin.meetings'
 import { Route as AdminMethodsRouteImport } from './routes/admin.methods'
 import { Route as AdminPlansRouteImport } from './routes/admin.plans'
 import { Route as AdminPushRouteImport } from './routes/admin.push'
@@ -154,6 +155,11 @@ const AdminEmailsRoute = AdminEmailsRouteImport.update({
 const AdminInvestmentsRoute = AdminInvestmentsRouteImport.update({
   id: '/investments',
   path: '/investments',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminMeetingsRoute = AdminMeetingsRouteImport.update({
+  id: '/meetings',
+  path: '/meetings',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminMethodsRoute = AdminMethodsRouteImport.update({
@@ -339,6 +345,7 @@ export interface FileRoutesByFullPath {
   '/admin/deposits': typeof AdminDepositsRoute
   '/admin/emails': typeof AdminEmailsRoute
   '/admin/investments': typeof AdminInvestmentsRoute
+  '/admin/meetings': typeof AdminMeetingsRoute
   '/admin/methods': typeof AdminMethodsRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/push': typeof AdminPushRoute
@@ -390,6 +397,7 @@ export interface FileRoutesByTo {
   '/admin/deposits': typeof AdminDepositsRoute
   '/admin/emails': typeof AdminEmailsRoute
   '/admin/investments': typeof AdminInvestmentsRoute
+  '/admin/meetings': typeof AdminMeetingsRoute
   '/admin/methods': typeof AdminMethodsRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/push': typeof AdminPushRoute
@@ -444,6 +452,7 @@ export interface FileRoutesById {
   '/admin/deposits': typeof AdminDepositsRoute
   '/admin/emails': typeof AdminEmailsRoute
   '/admin/investments': typeof AdminInvestmentsRoute
+  '/admin/meetings': typeof AdminMeetingsRoute
   '/admin/methods': typeof AdminMethodsRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/push': typeof AdminPushRoute
@@ -499,6 +508,7 @@ export interface FileRouteTypes {
     | '/admin/deposits'
     | '/admin/emails'
     | '/admin/investments'
+    | '/admin/meetings'
     | '/admin/methods'
     | '/admin/plans'
     | '/admin/push'
@@ -550,6 +560,7 @@ export interface FileRouteTypes {
     | '/admin/deposits'
     | '/admin/emails'
     | '/admin/investments'
+    | '/admin/meetings'
     | '/admin/methods'
     | '/admin/plans'
     | '/admin/push'
@@ -603,6 +614,7 @@ export interface FileRouteTypes {
     | '/admin/deposits'
     | '/admin/emails'
     | '/admin/investments'
+    | '/admin/meetings'
     | '/admin/methods'
     | '/admin/plans'
     | '/admin/push'
@@ -800,6 +812,13 @@ declare module '@tanstack/react-router' {
       path: '/investments'
       fullPath: '/admin/investments'
       preLoaderRoute: typeof AdminInvestmentsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/meetings': {
+      id: '/admin/meetings'
+      path: '/meetings'
+      fullPath: '/admin/meetings'
+      preLoaderRoute: typeof AdminMeetingsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/methods': {
@@ -1033,6 +1052,7 @@ interface AdminRouteChildren {
   AdminDepositsRoute: typeof AdminDepositsRoute
   AdminEmailsRoute: typeof AdminEmailsRoute
   AdminInvestmentsRoute: typeof AdminInvestmentsRoute
+  AdminMeetingsRoute: typeof AdminMeetingsRoute
   AdminMethodsRoute: typeof AdminMethodsRoute
   AdminPlansRoute: typeof AdminPlansRoute
   AdminPushRoute: typeof AdminPushRoute
@@ -1048,6 +1068,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminDepositsRoute: AdminDepositsRoute,
   AdminEmailsRoute: AdminEmailsRoute,
   AdminInvestmentsRoute: AdminInvestmentsRoute,
+  AdminMeetingsRoute: AdminMeetingsRoute,
   AdminMethodsRoute: AdminMethodsRoute,
   AdminPlansRoute: AdminPlansRoute,
   AdminPushRoute: AdminPushRoute,
