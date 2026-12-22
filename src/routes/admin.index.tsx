@@ -100,7 +100,9 @@ function AdminOverview() {
               <span className="text-xs uppercase tracking-wider text-muted-foreground">{c.l}</span>
               <c.i className={`h-4 w-4 ${c.accent ? "text-warning" : "text-muted-foreground"}`} />
             </div>
-            <div className="mt-3 font-display text-3xl text-primary">{c.v}</div>
+            <div className="mt-3 font-sans text-3xl font-extrabold tracking-tight text-primary tabular-nums">
+              {c.v}
+            </div>
           </div>
         ))}
       </div>
@@ -109,7 +111,7 @@ function AdminOverview() {
         <div className="flex items-center gap-2 text-sm font-medium text-primary">
           <Wallet className="h-4 w-4" /> Net platform position
         </div>
-        <div className="mt-2 font-display text-2xl text-primary">
+        <div className="mt-2 font-sans text-3xl font-extrabold tracking-tight text-primary tabular-nums">
           {formatXAF(s.totalDeposited - s.totalWithdrawn)}
         </div>
       </div>

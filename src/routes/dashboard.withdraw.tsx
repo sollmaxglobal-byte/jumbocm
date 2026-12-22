@@ -223,7 +223,7 @@ function WithdrawPage() {
               <DualMoney
                 value={balance}
                 primary="usd"
-                primaryClassName="text-4xl font-bold leading-none tabular-nums text-white"
+                primaryClassName="text-4xl font-extrabold leading-none tracking-tight tabular-nums text-white"
                 usdClassName="mt-1.5 text-sm font-medium text-white/70"
               />
             </div>
@@ -391,7 +391,9 @@ function WithdrawPage() {
                   <tr key={w.id} className="border-t border-border">
                     <td className="px-4 py-2">{formatDate(w.created_at)}</td>
                     <td className="px-4 py-2 capitalize">{w.method.replace("_", " ")}</td>
-                    <td className="px-4 py-2 text-right font-medium">{formatXAF(w.amount)}</td>
+                    <td className="px-4 py-2 text-right font-bold tabular-nums">
+                      {formatXAF(w.amount)}
+                    </td>
                     <td className="px-4 py-2 text-right">
                       <StatusBadge status={w.status} />
                     </td>
