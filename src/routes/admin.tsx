@@ -93,13 +93,16 @@ function AdminLayout() {
                     <Menu className="h-5 w-5" />
                   </Button>
                 </SheetTrigger>
-                <SheetContent side="left" className="w-72 p-0">
-                  <SheetHeader className="border-b border-border bg-sidebar p-4 text-sidebar-foreground">
+                <SheetContent
+                  side="left"
+                  className="flex w-72 max-w-[85vw] flex-col overflow-hidden p-0"
+                >
+                  <SheetHeader className="shrink-0 border-b border-border bg-sidebar p-4 text-sidebar-foreground">
                     <SheetTitle className="flex items-center gap-2 text-gold">
                       <ShieldCheck className="h-5 w-5" /> Admin menu
                     </SheetTitle>
                   </SheetHeader>
-                  <nav className="flex flex-col gap-1 p-3">
+                  <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
                     {NAV.map((item) => {
                       const active = isActive(item.to, item.exact);
                       return (
@@ -167,21 +170,25 @@ function AdminLayout() {
                 >
                   My account
                 </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="text-sidebar-foreground hover:bg-white/10"
-                  onClick={async () => {
-                    await signOut();
-                    nav({ to: "/" });
-                  }}
-                >
-                  <LogOut className="h-4 w-4 md:mr-1" />
-                  <span className="hidden md:inline">Sign out</span>
-                </Button>
               </div>
 
-              <div className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-gold md:hidden">
+              {/* Sign out stays one tap away on phones as well as desktop. */}
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label="Sign out"
+                title="Sign out"
+                className="px-2 text-sidebar-foreground hover:bg-white/10 md:px-3"
+                onClick={async () => {
+                  await signOut();
+                  nav({ to: "/" });
+                }}
+              >
+                <LogOut className="h-4 w-4 md:mr-1" />
+                <span className="hidden md:inline">Sign out</span>
+              </Button>
+
+              <div className="hidden rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-gold sm:inline-flex md:hidden">
                 {current.label}
               </div>
             </div>

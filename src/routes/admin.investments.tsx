@@ -156,11 +156,11 @@ function AdminInvestments() {
                 <div className="mt-2 grid grid-cols-3 gap-3 text-xs">
                   <div>
                     <div className="text-muted-foreground">Invested</div>
-                    <div className="font-medium">{formatXAF(r.amount)}</div>
+                    <div className="font-bold tabular-nums">{formatXAF(r.amount)}</div>
                   </div>
                   <div>
                     <div className="text-muted-foreground">Earned</div>
-                    <div className="font-medium text-success">{formatXAF(r.total_earned)}</div>
+                    <div className="font-bold text-success tabular-nums">{formatXAF(r.total_earned)}</div>
                   </div>
                   <div>
                     <div className="text-muted-foreground">ROI/day</div>

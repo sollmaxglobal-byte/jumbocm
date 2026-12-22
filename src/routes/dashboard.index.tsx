@@ -219,11 +219,11 @@ function DashboardHome() {
               <p className="text-[11px] font-medium text-white/50">
                 {t("Total Available Balance")}
               </p>
-              <p className="mt-2 text-[clamp(24px,7vw,34px)] font-bold leading-none tracking-tight text-white tabular-nums">
+              <p className="mt-2 text-[clamp(30px,9vw,42px)] font-extrabold leading-none tracking-tight text-white tabular-nums">
                 {formatUSD(balance)}
               </p>
-              <div className="mt-1.5 flex items-center gap-1.5">
-                <span className="text-xs font-medium text-white/45 tabular-nums">
+              <div className="mt-2 flex items-center gap-1.5">
+                <span className="text-sm font-semibold text-white/55 tabular-nums">
                   {formatXAF(balance)}
                 </span>
                 <button
@@ -316,7 +316,7 @@ function DashboardHome() {
               </span>
               <div className="min-w-0">
                 <p className="text-[10px] text-white/45">{t("Total Withdrawn")}</p>
-                <p className="text-sm font-semibold text-white tabular-nums">
+                <p className="text-base font-extrabold leading-tight text-white tabular-nums">
                   {formatUSD(totalWithdrawn)}
                 </p>
                 <p className="text-[10px] text-white/40 tabular-nums">
@@ -326,7 +326,9 @@ function DashboardHome() {
             </div>
             <div className="min-w-0 border-l border-white/10 pl-3">
               <p className="text-[10px] text-white/45">{t("Available to Withdraw")}</p>
-              <p className="text-sm font-semibold text-white tabular-nums">{formatUSD(balance)}</p>
+              <p className="text-base font-extrabold leading-tight text-white tabular-nums">
+                {formatUSD(balance)}
+              </p>
               <p className="text-[10px] text-white/40 tabular-nums">≈ {formatXAF(balance)}</p>
             </div>
           </div>
@@ -441,10 +443,12 @@ function SummaryCard({
           <Icon className="h-4 w-4" />
         </span>
       </div>
-      <p className="mt-2.5 text-xl font-bold leading-none text-white tabular-nums">
+      <p className="mt-2.5 text-2xl font-extrabold leading-none tracking-tight text-white tabular-nums">
         {formatUSD(value)}
       </p>
-      <p className="mt-1 text-[10px] text-white/40 tabular-nums">≈ {formatXAF(value)}</p>
+      <p className="mt-1.5 text-[11px] font-medium text-white/45 tabular-nums">
+        ≈ {formatXAF(value)}
+      </p>
       <div className="mt-3 flex items-end justify-between">
         {green ? <Sparkline /> : <MiniBars />}
         <span className="grid h-7 w-7 place-items-center rounded-full border border-white/10 text-white/70">
@@ -462,7 +466,7 @@ function LegendRow({ color, label, value }: { color: string; label: string; valu
         <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
         <span className="truncate">{label}</span>
       </span>
-      <span className="shrink-0 font-semibold text-white tabular-nums">{formatUSD(value)}</span>
+      <span className="shrink-0 font-extrabold text-white tabular-nums">{formatUSD(value)}</span>
     </li>
   );
 }

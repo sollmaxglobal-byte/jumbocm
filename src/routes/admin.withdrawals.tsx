@@ -174,7 +174,9 @@ function AdminWithdrawals() {
             <div key={w.id} className="rounded-2xl border border-border bg-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <div className="font-display text-xl text-primary">{formatXAF(w.amount)}</div>
+                  <div className="font-sans text-2xl font-extrabold tracking-tight text-primary tabular-nums">
+                    {formatXAF(w.amount)}
+                  </div>
                   <div className="mt-0.5 text-xs text-muted-foreground">
                     {w.profiles?.full_name ?? "User"} • {w.profiles?.phone ?? "—"} •{" "}
                     {formatDate(w.created_at)}

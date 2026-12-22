@@ -194,7 +194,7 @@ function ReferAndEarnPage() {
             <DualMoney
               value={earned}
               primary="usd"
-              primaryClassName="text-[clamp(28px,8vw,36px)] font-semibold leading-none tracking-tight tabular-nums"
+              primaryClassName="text-[clamp(28px,8vw,36px)] font-extrabold leading-none tracking-tight tabular-nums"
               usdClassName="text-xs font-medium text-primary-foreground/70 tabular-nums"
             />
           </div>

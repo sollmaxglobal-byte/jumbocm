@@ -128,7 +128,7 @@ export function RecentActivityCard() {
                   <DualMoney
                     value={row.amount}
                     primary="usd"
-                    primaryClassName={`text-[13px] font-semibold ${
+                    primaryClassName={`text-sm font-bold ${
                       deposit ? "text-[#00FF88]" : "text-white"
                     }`}
                     usdClassName="text-[10px] font-medium text-white/40"

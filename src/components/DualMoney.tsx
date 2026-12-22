@@ -22,7 +22,7 @@ export function DualMoney({
   visible = true,
   primary = "xaf",
   className = "",
-  primaryClassName = "text-2xl font-bold text-foreground",
+  primaryClassName = "text-3xl font-extrabold tracking-tight text-foreground",
   usdClassName = "text-muted-foreground",
 }: DualMoneyProps) {
   const big = primary === "usd" ? formatUSD(value) : formatXAF(value);
@@ -32,7 +32,7 @@ export function DualMoney({
       <span className={`whitespace-nowrap tabular-nums ${primaryClassName}`}>
         {visible ? big : "••••••"}
       </span>
-      <span className={`mt-0.5 text-xs font-medium tabular-nums ${usdClassName}`}>
+      <span className={`mt-0.5 text-xs font-semibold tabular-nums ${usdClassName}`}>
         {visible ? small : "••••"}
       </span>
     </div>

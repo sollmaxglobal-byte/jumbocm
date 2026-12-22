@@ -212,7 +212,9 @@ function AdminDeposits() {
             <div key={d.id} className="rounded-2xl border border-border bg-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="font-display text-xl text-primary">{formatXAF(d.amount)}</div>
+                  <div className="font-sans text-2xl font-extrabold tracking-tight text-primary tabular-nums">
+                    {formatXAF(d.amount)}
+                  </div>
                   <div className="mt-0.5 text-xs text-muted-foreground">
                     {d.profiles?.full_name ?? "User"} • {d.profiles?.phone ?? "—"} •{" "}
                     {formatDate(d.created_at)}
