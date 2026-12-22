@@ -65,11 +65,11 @@ export const notifySupportMessage = createServerFn({ method: "POST" })
       // Same shape as a WhatsApp message alert: the contact name, the message
       // text, one notification per chat that replaces the previous one.
       const result = await deliverToUser(conversation.user_id as string, {
-        title: "JumboCM Support",
+        title: "Glovex Express Support",
         body: text,
         url: "/dashboard/support",
         tag: `support-${message.conversation_id}`,
-        icon: "/jumbocm-app-icon-192.png",
+        icon: "/glovex-icon-192.png",
         renotify: true,
         timestamp: Date.now(),
         conversationId: message.conversation_id as string,
@@ -97,7 +97,7 @@ export const notifySupportMessage = createServerFn({ method: "POST" })
         body: text,
         url: "/admin/support",
         tag: `support-${message.conversation_id}`,
-        icon: "/jumbocm-app-icon-192.png",
+        icon: "/glovex-icon-192.png",
         renotify: true,
         // The admin's own alert stays on screen and buzzes, so a customer
         // message is never lost between glances at the phone.
@@ -153,7 +153,7 @@ export const notifySupportCall = createServerFn({ method: "POST" })
     if (isAdminCaller) {
       if (!adminIds(admins).includes(context.userId)) throw new Error("Forbidden");
       topic = userCallInbox(customerId);
-      title = "JumboCM Support";
+      title = "Glovex Express Support";
       answerUrl = `/dashboard/support?call=${data.conversationId}&callId=${data.callId}&answer=1`;
       url = `/dashboard/support?call=${data.conversationId}&callId=${data.callId}`;
       audience = [customerId];
@@ -182,7 +182,7 @@ export const notifySupportCall = createServerFn({ method: "POST" })
         url,
         answerUrl,
         tag: `support-call-${data.callId}`,
-        icon: "/jumbocm-app-icon-192.png",
+        icon: "/glovex-icon-192.png",
         renotify: true,
         requireInteraction: true,
         vibrate: [600, 300, 600, 300, 600],

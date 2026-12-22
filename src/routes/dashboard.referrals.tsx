@@ -9,12 +9,13 @@ import { useI18n } from "@/hooks/useI18n";
 export const Route = createFileRoute("/dashboard/referrals")({
   head: () => ({
     meta: [
-      { title: "My referrals — JumboCM" },
+      { title: "My referrals — Glovex Express" },
       {
         name: "description",
-        content: "Track everyone you referred to JumboCM and the investment plan they are running.",
+        content:
+          "Track everyone you referred to Glovex Express and the investment plan they are running.",
       },
-      { property: "og:title", content: "My referrals — JumboCM" },
+      { property: "og:title", content: "My referrals — Glovex Express" },
       {
         property: "og:description",
         content: "See your referral team and their active investment plans.",
@@ -41,7 +42,9 @@ function ReferralsPage() {
         </Button>
         <div className="flex-1">
           <h1 className="font-display text-2xl text-primary md:text-3xl">{t("My referrals")}</h1>
-          <p className="text-xs text-muted-foreground">{t("Everyone who joined with your link.")}</p>
+          <p className="text-xs text-muted-foreground">
+            {t("Everyone who joined with your link.")}
+          </p>
         </div>
         <Button asChild variant="outline" size="sm" className="rounded-xl">
           <Link to="/dashboard/refer">

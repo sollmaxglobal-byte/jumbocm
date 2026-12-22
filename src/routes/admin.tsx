@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { GlovexMark } from "@/components/brand/GlovexMark";
 import {
   LayoutDashboard,
   ArrowDownToLine,
@@ -146,11 +147,9 @@ function AdminLayout() {
               </Sheet>
 
               <Link to="/" className="flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-md bg-white/10 text-gold">
-                  <ShieldCheck className="h-5 w-5" />
-                </div>
+                <GlovexMark className="h-9 w-9 text-gold" badge={false} />
                 <div>
-                  <div className="font-display text-xl text-gold leading-none">JumboCM</div>
+                  <div className="font-display text-xl text-gold leading-none">Glovex Express</div>
                   <div className="text-[10px] uppercase tracking-wider opacity-70">
                     Admin Console
                   </div>

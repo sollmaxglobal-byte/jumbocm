@@ -15,7 +15,7 @@ export function SupportCallProvider({ role, children }: { role: CallRole; childr
   const metadata = (user?.user_metadata ?? {}) as { full_name?: string; name?: string };
   const ownName =
     (metadata.full_name || metadata.name || "").trim() ||
-    (role === "user" ? "Customer" : "JumboCM Support");
+    (role === "user" ? "Customer" : "Glovex Express Support");
   const call = useSupportCall({ role, userId: user?.id ?? null, callerName: ownName });
 
   return (

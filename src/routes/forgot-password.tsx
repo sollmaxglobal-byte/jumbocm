@@ -10,12 +10,12 @@ import { AuthTerminalShell, TerminalField } from "@/components/AuthTerminal";
 export const Route = createFileRoute("/forgot-password")({
   head: () => ({
     meta: [
-      { title: "Forgot password — JumboCM" },
+      { title: "Forgot password — Glovex Express" },
       {
         name: "description",
-        content: "Request a secure reset link to regain access to your JumboCM account.",
+        content: "Request a secure reset link to regain access to your Glovex Express account.",
       },
-      { property: "og:title", content: "Forgot password — JumboCM" },
+      { property: "og:title", content: "Forgot password — Glovex Express" },
       { property: "og:description", content: "Request a secure password reset link." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

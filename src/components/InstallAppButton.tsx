@@ -55,7 +55,9 @@ export function InstallAppButton() {
         className="auth-install"
         onClick={onClick}
         disabled={busy}
-        aria-label={fr ? "Installer l’application JumboCM" : "Install the JumboCM app"}
+        aria-label={
+          fr ? "Installer l’application Glovex Express" : "Install the Glovex Express app"
+        }
       >
         {busy ? (
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -69,7 +71,9 @@ export function InstallAppButton() {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>
-              {fr ? "Installer JumboCM sur votre téléphone" : "Install JumboCM on your phone"}
+              {fr
+                ? "Installer Glovex Express sur votre téléphone"
+                : "Install Glovex Express on your phone"}
             </DialogTitle>
             <DialogDescription>
               {inApp
@@ -142,15 +146,15 @@ export function InstallAppButton() {
                       </>
                     ) : (
                       <>
-                        Choose <strong>Install app</strong> — not “Add to Home screen”, which
-                        opens in Chrome.
+                        Choose <strong>Install app</strong> — not “Add to Home screen”, which opens
+                        in Chrome.
                       </>
                     )}
                   </Step>
                   <Step icon={<Smartphone className="h-4 w-4" />}>
                     {fr
-                      ? "Confirmez : JumboCM s’ouvre comme une application."
-                      : "Confirm — JumboCM then opens like an app."}
+                      ? "Confirmez : Glovex Express s’ouvre comme une application."
+                      : "Confirm — Glovex Express then opens like an app."}
                   </Step>
                 </>
               )}

@@ -46,7 +46,7 @@ export function SupportInboxBanner() {
         (payload) => {
           const row = payload.new as { sender_role?: string; body?: string; kind?: string };
           if (row.sender_role !== "admin") return;
-          setBanner({ title: "JumboCM Support", body: row.body || "New message" });
+          setBanner({ title: "Glovex Express Support", body: row.body || "New message" });
           announce(row.body || "New message");
         },
       )
@@ -68,7 +68,7 @@ export function SupportInboxBanner() {
       // An incoming call has its own full-screen screen, not a banner.
       if (data.payload.kind === "call") return;
       setBanner({
-        title: data.payload.title || "JumboCM Support",
+        title: data.payload.title || "Glovex Express Support",
         body: data.payload.body || "New message",
       });
       announce(data.payload.body || "New message");

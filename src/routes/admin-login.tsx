@@ -11,11 +11,11 @@ import { autoEnablePush } from "@/lib/push-client";
 export const Route = createFileRoute("/admin-login")({
   head: () => ({
     meta: [
-      { title: "Admin sign in — JumboCM" },
+      { title: "Admin sign in — Glovex Express" },
       { name: "robots", content: "noindex" },
       {
         name: "description",
-        content: "Team sign in for the JumboCM admin console.",
+        content: "Team sign in for the Glovex Express admin console.",
       },
     ],
   }),

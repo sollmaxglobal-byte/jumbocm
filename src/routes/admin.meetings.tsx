@@ -12,7 +12,7 @@ import { sendPushNotification } from "@/lib/push.functions";
 export const Route = createFileRoute("/admin/meetings")({
   head: () => ({
     meta: [
-      { title: "Group meetings — JumboCM Admin" },
+      { title: "Group meetings — Glovex Express Admin" },
       {
         name: "description",
         content: "Schedule and cancel planned meetings in the community group chat.",

@@ -35,8 +35,8 @@ export function MicPermissionDialog({
           </span>
           <DialogTitle className="mt-2 text-lg text-[#F2F5F7]">Allow microphone access</DialogTitle>
           <DialogDescription className="text-center text-sm leading-relaxed text-[#9AA3AE]">
-            JumboCM needs your microphone for voice messages and calls. The browser asks for it when
-            you continue.
+            Glovex Express needs your microphone for voice messages and calls. The browser asks for
+            it when you continue.
           </DialogDescription>
         </DialogHeader>
 

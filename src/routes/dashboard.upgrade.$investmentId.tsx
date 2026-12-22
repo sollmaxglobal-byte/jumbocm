@@ -15,9 +15,9 @@ import { payoutLabel, type Plan } from "@/components/invest/planMath";
 export const Route = createFileRoute("/dashboard/upgrade/$investmentId")({
   head: () => ({
     meta: [
-      { title: "Upgrade your plan — JumboCM" },
+      { title: "Upgrade your plan — Glovex Express" },
       { name: "description", content: "Move an active investment to a higher plan." },
-      { property: "og:title", content: "Upgrade your plan — JumboCM" },
+      { property: "og:title", content: "Upgrade your plan — Glovex Express" },
       { property: "og:description", content: "Move an active investment to a higher plan." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -367,10 +367,7 @@ function UpgradePage() {
                 </div>
 
                 <div className="mt-3 grid grid-cols-3 gap-1.5">
-                  <Mini
-                    label={t("Term")}
-                    value={t("{days} days", { days: quote.duration_days })}
-                  />
+                  <Mini label={t("Term")} value={t("{days} days", { days: quote.duration_days })} />
                   <Mini label={t("Daily")} value={`${quote.daily_roi_percent}%`} />
                   <Mini label={t("Payout")} value={t(payoutLabel(selected.payout_frequency))} />
                 </div>

@@ -23,9 +23,9 @@ export const Route = createFileRoute("/deposit-pending/$id")({
   component: PendingDepositPage,
   head: () => ({
     meta: [
-      { title: "Payment submitted — JumboCM" },
+      { title: "Payment submitted — Glovex Express" },
       { name: "description", content: "Your payment was submitted and is being verified." },
-      { property: "og:title", content: "Payment submitted — JumboCM" },
+      { property: "og:title", content: "Payment submitted — Glovex Express" },
       { property: "og:description", content: "Your payment was submitted and is being verified." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -151,7 +151,12 @@ function SuccessBurst() {
             className="absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full"
             style={{ background: i % 3 === 0 ? "#f6c85a" : i % 3 === 1 ? "#22c55e" : "#f8f7f2" }}
             initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
-            animate={{ x: Math.cos(angle) * dist, y: Math.sin(angle) * dist, opacity: 0, scale: 0.4 }}
+            animate={{
+              x: Math.cos(angle) * dist,
+              y: Math.sin(angle) * dist,
+              opacity: 0,
+              scale: 0.4,
+            }}
             transition={{ duration: 1.1, delay: 0.15 + i * 0.03, ease: "easeOut" }}
           />
         );
@@ -199,7 +204,9 @@ function TimelineStep({
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : null}
         </span>
-        {!last && <span className={`mt-0.5 w-px flex-1 ${done ? "bg-green-500/40" : "bg-[#2a2a30]"}`} />}
+        {!last && (
+          <span className={`mt-0.5 w-px flex-1 ${done ? "bg-green-500/40" : "bg-[#2a2a30]"}`} />
+        )}
       </div>
       <div className={`min-w-0 ${last ? "pb-0" : "pb-3"}`}>
         <div
@@ -209,7 +216,9 @@ function TimelineStep({
         >
           {label}
         </div>
-        <div className={`mt-px text-xs leading-tight ${done || active ? "text-[#8f8f98]" : "text-[#5b5b63]"}`}>
+        <div
+          className={`mt-px text-xs leading-tight ${done || active ? "text-[#8f8f98]" : "text-[#5b5b63]"}`}
+        >
           {sub}
         </div>
       </div>
@@ -369,7 +378,8 @@ function PendingDepositPage() {
           </div>
           <div className="mt-1 flex items-center justify-center gap-1.5 text-xs text-[#8f8f98]">
             <span>
-              {tr("Reference")} · <span className="font-semibold text-[#a8a39a]">JCM-{reference.slice(0, 6)}</span>
+              {tr("Reference")} ·{" "}
+              <span className="font-semibold text-[#a8a39a]">JCM-{reference.slice(0, 6)}</span>
             </span>
             <button
               type="button"

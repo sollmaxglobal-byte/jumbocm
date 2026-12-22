@@ -73,9 +73,7 @@ export function PushSetup() {
         return;
       }
       if (result && result !== "skipped") {
-        setStatus(
-          result === "denied" && Notification.permission === "default" ? "ready" : result,
-        );
+        setStatus(result === "denied" && Notification.permission === "default" ? "ready" : result);
         setShow(true);
       }
     })();
@@ -118,8 +116,8 @@ export function PushSetup() {
     unsupported: {
       title: fr ? "Alertes indisponibles" : "Alerts unavailable here",
       body: fr
-        ? "Ouvrez JumboCM dans Chrome (Android) ou Safari (iPhone) pour recevoir des notifications."
-        : "Open JumboCM in Chrome (Android) or Safari (iPhone) to receive notifications.",
+        ? "Ouvrez Glovex Express dans Chrome (Android) ou Safari (iPhone) pour recevoir des notifications."
+        : "Open Glovex Express in Chrome (Android) or Safari (iPhone) to receive notifications.",
       action: null,
     },
     unconfigured: {
@@ -187,11 +185,7 @@ export function PushSetup() {
         <p className="text-xs text-muted-foreground">{copy.body}</p>
       </div>
       {copy.action && (
-        <Button
-          size="sm"
-          onClick={status === "embedded" ? openOwnWindow : turnOn}
-          disabled={busy}
-        >
+        <Button size="sm" onClick={status === "embedded" ? openOwnWindow : turnOn} disabled={busy}>
           {copy.action}
         </Button>
       )}

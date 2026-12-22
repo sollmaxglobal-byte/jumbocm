@@ -75,7 +75,7 @@ export function useSupportCall({
   /** The call screen is up but the caller's offer has not arrived yet. */
   const [awaitingOffer, setAwaitingOffer] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [peerName, setPeerName] = useState(role === "user" ? "JumboCM Support" : "Customer");
+  const [peerName, setPeerName] = useState(role === "user" ? "Glovex Express Support" : "Customer");
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
 
   const stateRef = useRef<CallState>("idle");
@@ -381,7 +381,8 @@ export function useSupportCall({
         setAwaitingOffer(false);
         setActiveConversationId(envelope.conversationId);
         setPeerName(
-          (envelope.fromName || "").trim() || (role === "user" ? "JumboCM Support" : "Customer"),
+          (envelope.fromName || "").trim() ||
+            (role === "user" ? "Glovex Express Support" : "Customer"),
         );
         apply("incoming");
         // The caller reached us: stop asking for the offer and ring normally.
@@ -464,7 +465,7 @@ export function useSupportCall({
       setAwaitingOffer(true);
       setError(null);
       setActiveConversationId(intent.conversationId);
-      setPeerName(role === "user" ? "JumboCM Support" : "Customer");
+      setPeerName(role === "user" ? "Glovex Express Support" : "Customer");
       apply("incoming");
       void ensureChannel(inbox).then(() => {
         if (stateRef.current === "incoming" && !offerRef.current) requestOffer();

@@ -3,7 +3,13 @@ import { Bell, BellOff } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/hooks/useI18n";
-import { disablePush, enablePush, pushEnabled, pushStatus, type PushStatus } from "@/lib/push-client";
+import {
+  disablePush,
+  enablePush,
+  pushEnabled,
+  pushStatus,
+  type PushStatus,
+} from "@/lib/push-client";
 
 const STATUS_NOTE: Record<PushStatus, { en: string; fr: string }> = {
   ready: {
@@ -19,8 +25,8 @@ const STATUS_NOTE: Record<PushStatus, { en: string; fr: string }> = {
     fr: "Cette fenêtre d’aperçu bloque les notifications. Ouvrez l’app dans son propre onglet pour activer les alertes.",
   },
   denied: {
-    en: "Blocked in your browser. Allow notifications for JumboCM in site settings to turn alerts back on.",
-    fr: "Bloquées par le navigateur. Autorisez les notifications pour JumboCM dans les réglages du site.",
+    en: "Blocked in your browser. Allow notifications for Glovex Express in site settings to turn alerts back on.",
+    fr: "Bloquées par le navigateur. Autorisez les notifications pour Glovex Express dans les réglages du site.",
   },
   unsupported: {
     en: "This browser can’t receive push notifications. Use Chrome on Android or Safari on iPhone.",
@@ -76,7 +82,9 @@ export function PushToggle({ audience = "customer", onChange }: PushToggleProps 
         } else if (res === "denied") {
           setStatus("denied");
           toast.error(
-            fr ? "Notifications bloquées par le navigateur" : "Notifications blocked in your browser",
+            fr
+              ? "Notifications bloquées par le navigateur"
+              : "Notifications blocked in your browser",
           );
         } else {
           setStatus(res);
@@ -110,13 +118,7 @@ export function PushToggle({ audience = "customer", onChange }: PushToggleProps 
           disabled={busy || (!canToggle && !on)}
           onClick={toggle}
         >
-          {on
-            ? fr
-              ? "Désactiver"
-              : "Turn off"
-            : fr
-              ? "Activer"
-              : "Turn on"}
+          {on ? (fr ? "Désactiver" : "Turn off") : fr ? "Activer" : "Turn on"}
         </Button>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">{fr ? note.fr : note.en}</p>

@@ -193,7 +193,7 @@ export function TransactionDetailDialog({
   }
 
   if (detail?.admin_note)
-    rows.push([fr ? "Note de JumboCM" : "Note from JumboCM", detail.admin_note]);
+    rows.push([fr ? "Note de Glovex Express" : "Note from Glovex Express", detail.admin_note]);
 
   const copyId = async () => {
     try {
@@ -286,7 +286,6 @@ export function TransactionDetailDialog({
             )}
           </dl>
         </div>
-
       </DialogContent>
     </Dialog>
   );

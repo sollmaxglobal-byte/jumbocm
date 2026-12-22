@@ -26,9 +26,9 @@ export const Route = createFileRoute("/invest/confirm/$planId")({
   validateSearch: searchSchema,
   head: () => ({
     meta: [
-      { title: "Activate your plan — JumboCM" },
+      { title: "Activate your plan — Glovex Express" },
       { name: "description", content: "Review and activate your investment plan." },
-      { property: "og:title", content: "Activate your plan — JumboCM" },
+      { property: "og:title", content: "Activate your plan — Glovex Express" },
       { property: "og:description", content: "Review and activate your investment plan." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -313,19 +313,9 @@ function ActivatePlan() {
                 align="right"
               />
               <Tile label={t("Duration")} value={t("{days} days", { days: plan.duration_days })} />
-              <Tile
-                label={t("Total profit")}
-                value={formatXAF(totalProfit)}
-                accent
-                align="right"
-              />
+              <Tile label={t("Total profit")} value={formatXAF(totalProfit)} accent align="right" />
               <Tile label={t("Capital at expiry")} value={formatXAF(amount)} />
-              <Tile
-                label={t("Total back")}
-                value={formatXAF(totalReturn)}
-                strong
-                align="right"
-              />
+              <Tile label={t("Total back")} value={formatXAF(totalReturn)} strong align="right" />
             </dl>
           </section>
 
@@ -339,7 +329,8 @@ function ActivatePlan() {
                 {t("Validity")}
               </p>
               <p className="truncate text-[11.5px] font-semibold text-foreground">
-                {shortDate(start)} – {maturity.toLocaleDateString(undefined, {
+                {shortDate(start)} –{" "}
+                {maturity.toLocaleDateString(undefined, {
                   day: "numeric",
                   month: "short",
                   year: "numeric",

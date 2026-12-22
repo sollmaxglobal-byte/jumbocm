@@ -108,7 +108,7 @@ const DICT = {
     "auth.email": "Email",
     "auth.password": "Password",
     "auth.forgot": "Forgot password?",
-    "auth.newHere": "New to JumboCM?",
+    "auth.newHere": "New to Glovex Express?",
     "auth.haveAccount": "Already have an account?",
     "auth.createOne": "Create one",
     "auth.disclaimer":
@@ -118,11 +118,11 @@ const DICT = {
     "auth.heroSub":
       "Capital + profit paid at the end of every plan. Manual verification. Real Cameroonian support.",
     "auth.welcomeToast": "Welcome back",
-    "auth.created": "Account created — welcome to JumboCM!",
+    "auth.created": "Account created — welcome to Glovex Express!",
     "auth.welcomeTitle": "Account created successfully!",
-    "auth.welcomeBody": "Welcome to JumboCM — you're on your way to financial freedom.",
+    "auth.welcomeBody": "Welcome to Glovex Express — you're on your way to financial freedom.",
     "auth.welcomeBodyNamed":
-      "Welcome to JumboCM, {name} — you're on your way to financial freedom.",
+      "Welcome to Glovex Express, {name} — you're on your way to financial freedom.",
     "auth.welcomeRedirect": "Taking you to your dashboard in {seconds}s…",
     "auth.welcomeGo": "Go to dashboard now",
     "auth.loginTitle": "Sign in to your account",
@@ -354,7 +354,7 @@ const DICT = {
     "auth.email": "Email",
     "auth.password": "Mot de passe",
     "auth.forgot": "Mot de passe oublié ?",
-    "auth.newHere": "Nouveau sur JumboCM ?",
+    "auth.newHere": "Nouveau sur Glovex Express ?",
     "auth.haveAccount": "Vous avez déjà un compte ?",
     "auth.createOne": "Créer un compte",
     "auth.disclaimer":
@@ -364,11 +364,12 @@ const DICT = {
     "auth.heroSub":
       "Capital + profit versés à la fin de chaque plan. Vérification manuelle. Support camerounais réel.",
     "auth.welcomeToast": "Bon retour",
-    "auth.created": "Compte créé — bienvenue sur JumboCM !",
+    "auth.created": "Compte créé — bienvenue sur Glovex Express !",
     "auth.welcomeTitle": "Compte créé avec succès !",
-    "auth.welcomeBody": "Bienvenue sur JumboCM — vous êtes en route vers la liberté financière.",
+    "auth.welcomeBody":
+      "Bienvenue sur Glovex Express — vous êtes en route vers la liberté financière.",
     "auth.welcomeBodyNamed":
-      "Bienvenue sur JumboCM, {name} — vous êtes en route vers la liberté financière.",
+      "Bienvenue sur Glovex Express, {name} — vous êtes en route vers la liberté financière.",
     "auth.welcomeRedirect": "Redirection vers votre tableau de bord dans {seconds}s…",
     "auth.welcomeGo": "Aller au tableau de bord",
     "auth.loginTitle": "Connexion à votre compte",

@@ -1,4 +1,4 @@
-# JumboCM
+# Glovex Express
 
 **Live app**: https://jumbocm.vercel.app
 

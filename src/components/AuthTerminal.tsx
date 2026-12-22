@@ -24,7 +24,7 @@ export function AuthTerminalShell({
   return (
     <div className="auth-root">
       <header className="auth-top">
-        <Link to="/" aria-label="JumboCM home" className="auth-brandmark">
+        <Link to="/" aria-label="Glovex Express home" className="auth-brandmark">
           <BrandLogo className="auth-logo" />
         </Link>
 

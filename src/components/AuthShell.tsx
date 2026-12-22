@@ -5,7 +5,13 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import { BrandLogo } from "@/components/BrandLogo";
 
 /** Full-screen dark/gold auth layout. `compact` locks it to one screen with no scrolling. */
-export function AuthShell({ children, compact = false }: { children: ReactNode; compact?: boolean }) {
+export function AuthShell({
+  children,
+  compact = false,
+}: {
+  children: ReactNode;
+  compact?: boolean;
+}) {
   return (
     <div
       className={`relative overflow-hidden ${compact ? "h-dvh" : "min-h-dvh"} bg-auth-panel text-auth-foreground`}
@@ -16,16 +22,19 @@ export function AuthShell({ children, compact = false }: { children: ReactNode; 
         className={`relative mx-auto flex w-full max-w-md flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-[calc(env(safe-area-inset-top)+0.75rem)] ${compact ? "h-dvh" : "min-h-dvh"}`}
       >
         <header className="flex shrink-0 items-center justify-between">
-          <Link to="/" aria-label="JumboCM home" className="inline-flex items-center">
-            <BrandLogo className="h-8 text-auth-foreground" />
+          <Link to="/" aria-label="Glovex Express home" className="inline-flex items-center">
+            <BrandLogo className="auth-logo" />
           </Link>
           <LanguageToggle />
         </header>
-        <main className={`flex min-h-0 flex-1 flex-col ${compact ? "justify-center" : "justify-center py-8"}`}>
+        <main
+          className={`flex min-h-0 flex-1 flex-col ${compact ? "justify-center" : "justify-center py-8"}`}
+        >
           {children}
         </main>
         <footer className="flex shrink-0 items-center justify-center gap-1.5 text-[11px] text-auth-muted">
-          <ShieldCheck className="h-3.5 w-3.5 text-auth-accent" /> 256-bit encrypted · JumboCM
+          <ShieldCheck className="h-3.5 w-3.5 text-auth-accent" /> 256-bit encrypted · Glovex
+          Express
         </footer>
       </div>
     </div>
@@ -40,12 +49,23 @@ type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
 };
 
 /** Labelled input with icon; password fields get a show/hide toggle. */
-export function AuthField({ label, icon: Icon, error, dense, type = "text", id, ...rest }: FieldProps) {
+export function AuthField({
+  label,
+  icon: Icon,
+  error,
+  dense,
+  type = "text",
+  id,
+  ...rest
+}: FieldProps) {
   const [show, setShow] = useState(false);
   const isPw = type === "password";
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-auth-muted">
+      <label
+        htmlFor={id}
+        className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-auth-muted"
+      >
         {label}
       </label>
       <div

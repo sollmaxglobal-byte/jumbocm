@@ -30,10 +30,16 @@ import { NotificationSoundControl } from "@/components/settings/NotificationSoun
 export const Route = createFileRoute("/dashboard/profile")({
   head: () => ({
     meta: [
-      { title: "Account & profile — JumboCM" },
-      { name: "description", content: "Manage your JumboCM profile, payout methods and account security." },
-      { property: "og:title", content: "Account & profile — JumboCM" },
-      { property: "og:description", content: "Manage your JumboCM profile and account preferences." },
+      { title: "Account & profile — Glovex Express" },
+      {
+        name: "description",
+        content: "Manage your Glovex Express profile, payout methods and account security.",
+      },
+      { property: "og:title", content: "Account & profile — Glovex Express" },
+      {
+        property: "og:description",
+        content: "Manage your Glovex Express profile and account preferences.",
+      },
       { property: "og:type", content: "website" },
       { property: "twitter:card", content: "summary" },
     ],
@@ -219,7 +225,10 @@ function ProfilePage() {
   };
   const shareReferral = async () => {
     if (!referralLink) return;
-    if (navigator.share) await navigator.share({ title: "JumboCM", text: t("Join me on JumboCM"), url: referralLink }).catch(() => undefined);
+    if (navigator.share)
+      await navigator
+        .share({ title: "Glovex Express", text: t("Join me on Glovex Express"), url: referralLink })
+        .catch(() => undefined);
     else copyReferral();
   };
 
@@ -280,7 +289,9 @@ function ProfilePage() {
                   {initials(profile?.full_name, user?.email)}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-lg font-semibold text-white">{profile?.full_name || t("JumboCM member")}</p>
+                  <p className="truncate text-lg font-semibold text-white">
+                    {profile?.full_name || t("Glovex Express member")}
+                  </p>
                   <p className="truncate text-xs text-white/45">{user?.email}</p>
                   <span className={`mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-inset ${verification.className}`}>
                     <BadgeCheck className="h-3 w-3" /> {t(verification.label)}
@@ -501,7 +512,9 @@ function ProfilePage() {
           >
             <LogOut className="h-4 w-4" /> {t("Sign out")}
           </button>
-          <p className="pb-2 text-center text-[11px] text-white/30">{t("JumboCM · Secure account access")}</p>
+          <p className="pb-2 text-center text-[11px] text-white/30">
+            {t("Glovex Express · Secure account access")}
+          </p>
         </div>
       </div>
     </div>
