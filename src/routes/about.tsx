@@ -6,11 +6,11 @@ import { useI18n } from "@/hooks/useI18n";
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
-      { title: "About — JumboCM" },
+      { title: "About — Glovex Express" },
       {
         name: "description",
         content:
-          "JumboCM is a Cameroonian investment platform built on transparency, daily ROI and human support.",
+          "Glovex Express is a Cameroonian investment platform built on transparency, daily ROI and human support.",
       },
     ],
   }),
@@ -25,7 +25,7 @@ function AboutPage() {
       <section className="bg-hero py-20 text-primary-foreground">
         <div className="mx-auto max-w-4xl px-4">
           <div className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
-            {t("About JumboCM")}
+            {t("About Glovex Express")}
           </div>
           <h1 className="mt-3 font-display text-5xl md:text-6xl">
             {t("A new chapter for Cameroonian capital.")}
@@ -35,7 +35,7 @@ function AboutPage() {
       <section className="mx-auto max-w-3xl px-4 py-16 text-lg leading-relaxed text-foreground/80">
         <p>
           {t(
-            "JumboCM was founded with a simple belief — that everyday Cameroonians deserve access to real investment opportunities, paid in their own currency, on rails they already trust.",
+            "Glovex Express was founded with a simple belief — that everyday Cameroonians deserve access to real investment opportunities, paid in their own currency, on rails they already trust.",
           )}
         </p>
         <p className="mt-6">

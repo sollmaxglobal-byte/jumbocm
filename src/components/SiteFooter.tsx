@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useI18n } from "@/hooks/useI18n";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export function SiteFooter() {
   const { t } = useI18n();
@@ -10,7 +11,7 @@ export function SiteFooter() {
       <div className="mx-auto max-w-6xl px-4 py-10">
         <div className="grid gap-8 md:grid-cols-4">
           <div>
-            <img src="/jumbocm-logo.png" alt="JumboCM" className="h-11 w-auto object-contain" />
+            <BrandLogo flat className="brand-lockup-mono text-primary-foreground" />
             <p className="mt-3 text-sm opacity-80">{t("footer.tagline")}</p>
           </div>
           <div>
@@ -56,7 +57,7 @@ export function SiteFooter() {
 
       <div className="border-t border-white/10">
         <div className="mx-auto max-w-6xl px-4 py-4 text-xs opacity-60">
-          © {year} JumboCM. {t("footer.rights")}
+          © {year} Glovex Express. {t("footer.rights")}
         </div>
       </div>
     </footer>

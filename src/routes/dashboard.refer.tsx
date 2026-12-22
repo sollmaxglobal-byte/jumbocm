@@ -26,16 +26,16 @@ import { useI18n } from "@/hooks/useI18n";
 export const Route = createFileRoute("/dashboard/refer")({
   head: () => ({
     meta: [
-      { title: "Refer & Earn — JumboCM" },
+      { title: "Refer & Earn — Glovex Express" },
       {
         name: "description",
         content:
-          "Share your JumboCM referral link and earn commission on every deposit your friends make.",
+          "Share your Glovex Express referral link and earn commission on every deposit your friends make.",
       },
-      { property: "og:title", content: "Refer & Earn — JumboCM" },
+      { property: "og:title", content: "Refer & Earn — Glovex Express" },
       {
         property: "og:description",
-        content: "Invite friends to JumboCM and earn commission on their deposits.",
+        content: "Invite friends to Glovex Express and earn commission on their deposits.",
       },
       { property: "og:type", content: "website" },
       { property: "twitter:card", content: "summary" },
@@ -128,8 +128,8 @@ function ReferAndEarnPage() {
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
         await navigator.share({
-          title: t("Join JumboCM"),
-          text: t("Join me on JumboCM and start investing. Use my referral link:"),
+          title: t("Join Glovex Express"),
+          text: t("Join me on Glovex Express and start investing. Use my referral link:"),
           url: link,
         });
         return;
@@ -141,7 +141,7 @@ function ReferAndEarnPage() {
   };
 
   const whatsapp = link
-    ? `https://wa.me/?text=${encodeURIComponent(`${t("Join me on JumboCM and start investing")}: ${link}`)}`
+    ? `https://wa.me/?text=${encodeURIComponent(`${t("Join me on Glovex Express and start investing")}: ${link}`)}`
     : "";
 
   return (

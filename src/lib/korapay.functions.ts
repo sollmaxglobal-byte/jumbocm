@@ -18,9 +18,8 @@ export const startKorapayDeposit = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => startSchema.parse(data))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { initiateMobileMoneyCharge, outcomeFor, settleDeposit } = await import(
-      "@/lib/korapay.server"
-    );
+    const { initiateMobileMoneyCharge, outcomeFor, settleDeposit } =
+      await import("@/lib/korapay.server");
 
     const { data: settings } = await supabaseAdmin
       .from("app_settings")
@@ -66,7 +65,7 @@ export const startKorapayDeposit = createServerFn({ method: "POST" })
         reference,
         amount: data.amount,
         phone: `237${phone}`,
-        customerName: "JumboCM member",
+        customerName: "Glovex Express member",
         customerEmail: claims?.email ?? "member@jumbocm.app",
         notificationUrl: `${origin}/api/public/korapay-webhook`,
       });

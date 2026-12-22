@@ -99,15 +99,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { name: "apple-mobile-web-app-title", content: "JumboCM" },
-      { title: "JumboCM — Grow your capital with confidence" },
+      { name: "apple-mobile-web-app-title", content: "Glovex Express" },
+      { title: "Glovex Express — Grow your capital with confidence" },
       {
         name: "description",
         content:
-          "JumboCM is a professional investment platform in Cameroon. Earn daily returns in XAF with secure, transparent plans.",
+          "Glovex Express is a professional investment platform in Cameroon. Earn daily returns in XAF with secure, transparent plans.",
       },
-      { name: "author", content: "JumboCM" },
-      { property: "og:title", content: "JumboCM — Grow your capital with confidence" },
+      { name: "author", content: "Glovex Express" },
+      { property: "og:title", content: "Glovex Express — Grow your capital with confidence" },
       {
         property: "og:description",
         content:
@@ -117,7 +117,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary" },
       { name: "theme-color", content: "#171a1b" },
       { property: "og:url", content: "https://jumbocm.vercel.app/" },
-      { property: "og:site_name", content: "JumboCM" },
+      { property: "og:site_name", content: "Glovex Express" },
     ],
     links: [
       { rel: "canonical", href: "https://jumbocm.vercel.app/" },
@@ -133,7 +133,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "icon", type: "image/png", href: "/favicon.png" },
-      { rel: "apple-touch-icon", href: "/jumbocm-app-icon-192.png" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootShell,

@@ -11,9 +11,9 @@ import { formatUSD, formatXAF, txRef } from "@/lib/format";
 export const Route = createFileRoute("/invest/success/$id")({
   head: () => ({
     meta: [
-      { title: "Investment activated — JumboCM" },
+      { title: "Investment activated — Glovex Express" },
       { name: "description", content: "Your investment plan was purchased successfully." },
-      { property: "og:title", content: "Investment activated — JumboCM" },
+      { property: "og:title", content: "Investment activated — Glovex Express" },
       { property: "og:description", content: "Your investment plan was purchased successfully." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

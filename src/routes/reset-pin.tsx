@@ -6,10 +6,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BrandLogo } from "@/components/BrandLogo";
 import { useI18n } from "@/hooks/useI18n";
 
 export const Route = createFileRoute("/reset-pin")({
-  head: () => ({ meta: [{ title: "Reset transfer PIN — JumboCM" }] }),
+  head: () => ({ meta: [{ title: "Reset transfer PIN — Glovex Express" }] }),
   validateSearch: z.object({ kind: z.enum(["transfer"]).catch("transfer") }),
   component: ResetPinPage,
 });
@@ -56,7 +57,7 @@ function ResetPinPage() {
   return (
     <div className="grid min-h-screen place-items-center bg-background p-6">
       <div className="w-full max-w-sm">
-        <img src="/jumbocm-logo.png" alt="JumboCM" className="mb-6 h-10 w-auto object-contain" />
+        <BrandLogo className="mb-6 text-primary" />
         <h1 className="font-display text-3xl text-primary">{t("Reset transfer PIN")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("Choose a new six-digit numeric PIN.")}

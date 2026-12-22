@@ -6,10 +6,11 @@ import { useSupportUnread } from "@/hooks/useSupportChat";
 export const Route = createFileRoute("/dashboard/support")({
   head: () => ({
     meta: [
-      { title: "Support — JumboCM" },
+      { title: "Support — Glovex Express" },
       {
         name: "description",
-        content: "Chat with the JumboCM support team, send files or voice notes and call us.",
+        content:
+          "Chat with the Glovex Express support team, send files or voice notes and call us.",
       },
     ],
   }),
@@ -43,7 +44,9 @@ function SupportPage() {
             <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#00A884]/15 text-[#25D366]">
               <Headphones className="h-5 w-5" />
             </span>
-            <h1 className="mt-4 font-display text-2xl text-[#E9EDEF]">Support chat is being set up</h1>
+            <h1 className="mt-4 font-display text-2xl text-[#E9EDEF]">
+              Support chat is being set up
+            </h1>
             <p className="mt-2 text-sm text-[#8696A0]">
               Our team is finishing the in-app chat. In the meantime you can reach us on WhatsApp or
               Telegram.
@@ -77,7 +80,7 @@ function SupportPage() {
     <SupportChat
       role="user"
       conversationId={conversationId}
-      peerName="JumboCM Support"
+      peerName="Glovex Express Support"
       fullScreen
       onBack={back}
     />

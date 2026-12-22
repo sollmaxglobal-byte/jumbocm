@@ -50,7 +50,7 @@ export function keepCallInBackground(peerName: string, onHangup: () => void): Ca
       if (Metadata) {
         session.metadata = new Metadata({
           title: peerName || "Voice call",
-          artist: "JumboCM",
+          artist: "Glovex Express",
           album: "Voice call",
         });
       }

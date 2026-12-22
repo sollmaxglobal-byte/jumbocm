@@ -57,10 +57,10 @@ export const FR_PHRASE_TABLE: Record<string, string> = {
   "Step {n}": "Étape {n}",
 
   // ── About page ─────────────────────────────────────────────────
-  "About JumboCM": "À propos de JumboCM",
+  "About Glovex Express": "À propos de Glovex Express",
   "A new chapter for Cameroonian capital.": "Un nouveau chapitre pour le capital camerounais.",
-  "JumboCM was founded with a simple belief — that everyday Cameroonians deserve access to real investment opportunities, paid in their own currency, on rails they already trust.":
-    "JumboCM a été fondée sur une conviction simple : les Camerounais de tous les jours méritent d'accéder à de vraies opportunités d'investissement, payées dans leur propre monnaie, via des moyens qu'ils connaissent déjà.",
+  "Glovex Express was founded with a simple belief — that everyday Cameroonians deserve access to real investment opportunities, paid in their own currency, on rails they already trust.":
+    "Glovex Express a été fondée sur une conviction simple : les Camerounais de tous les jours méritent d'accéder à de vraies opportunités d'investissement, payées dans leur propre monnaie, via des moyens qu'ils connaissent déjà.",
   "We combine the speed of Mobile Money with the discipline of institutional finance. Every deposit is reviewed by a member of our team. Every payout is logged. Every plan is designed around flexibility — you choose the amount, you choose the duration.":
     "Nous allions la rapidité du Mobile Money à la rigueur de la finance institutionnelle. Chaque dépôt est vérifié par un membre de notre équipe. Chaque paiement est enregistré. Chaque plan est conçu autour de la flexibilité : vous choisissez le montant, vous choisissez la durée.",
   "Headquartered in Douala, we serve investors across Central Africa.":
@@ -100,11 +100,10 @@ export const FR_PHRASE_TABLE: Record<string, string> = {
   "Passwords do not match": "Les mots de passe ne correspondent pas",
   Confirm: "Confirmer",
   Repeat: "Répéter",
-  "By continuing you agree to the JumboCM terms and privacy policy.":
-    "En continuant, vous acceptez les conditions et la politique de confidentialité de JumboCM.",
+  "By continuing you agree to the Glovex Express terms and privacy policy.":
+    "En continuant, vous acceptez les conditions et la politique de confidentialité de Glovex Express.",
   "Enter a valid email and password.": "Saisissez un e-mail et un mot de passe valides.",
-  "Unable to sign in. Please try again.":
-    "Connexion impossible. Veuillez réessayer.",
+  "Unable to sign in. Please try again.": "Connexion impossible. Veuillez réessayer.",
   "Email or password is incorrect. Check both fields and try again.":
     "L'e-mail ou le mot de passe est incorrect. Vérifiez les deux champs et réessayez.",
   "Please confirm your email address before signing in.":
@@ -123,7 +122,7 @@ export const FR_PHRASE_TABLE: Record<string, string> = {
   "New password": "Nouveau mot de passe",
   "Confirm password": "Confirmer le mot de passe",
   "Repeat password": "Répétez le mot de passe",
-  "Secured": "Sécurisé",
+  Secured: "Sécurisé",
   "Your data is protected": "Vos données sont protégées",
   "Saving…": "Enregistrement…",
   "Update password": "Mettre à jour le mot de passe",
@@ -258,7 +257,7 @@ export const FR_PHRASE_TABLE: Record<string, string> = {
   "Submitting…": "Envoi…",
   "Submit proof": "Envoyer la preuve",
   Continue: "Continuer",
-  "Copy": "Copier",
+  Copy: "Copier",
   "Make sure to send exactly {amount} FCFA from your {method} account.":
     "Assurez-vous d'envoyer exactement {amount} FCFA depuis votre compte {method}.",
   "Copy {label}": "Copier {label}",
@@ -272,8 +271,7 @@ export const FR_PHRASE_TABLE: Record<string, string> = {
   Max: "Max",
   "Minimum {amount}": "Minimum {amount}",
   "Maximum {amount}": "Maximum {amount}",
-  "Estimated processing time: up to 10 minutes":
-    "Délai de traitement estimé : jusqu'à 10 minutes",
+  "Estimated processing time: up to 10 minutes": "Délai de traitement estimé : jusqu'à 10 minutes",
   "Once approved, funds are sent to your account within 10 minutes maximum.":
     "Une fois approuvés, les fonds sont envoyés sur votre compte sous 10 minutes maximum.",
   "Withdrawal details": "Détails du retrait",
@@ -287,10 +285,11 @@ export const FR_PHRASE_TABLE: Record<string, string> = {
 
   // ── Refer & earn ───────────────────────────────────────────────
   "Referral link copied": "Lien de parrainage copié",
-  "Join JumboCM": "Rejoignez JumboCM",
-  "Join me on JumboCM and start investing. Use my referral link:":
-    "Rejoignez-moi sur JumboCM et commencez à investir. Utilisez mon lien de parrainage :",
-  "Join me on JumboCM and start investing": "Rejoignez-moi sur JumboCM et commencez à investir",
+  "Join Glovex Express": "Rejoignez Glovex Express",
+  "Join me on Glovex Express and start investing. Use my referral link:":
+    "Rejoignez-moi sur Glovex Express et commencez à investir. Utilisez mon lien de parrainage :",
+  "Join me on Glovex Express and start investing":
+    "Rejoignez-moi sur Glovex Express et commencez à investir",
   "Invite friends, earn rewards": "Invitez vos amis, gagnez des récompenses",
   "{percent}% commission": "{percent} % de commission",
   "Total commission earned": "Commission totale gagnée",
@@ -317,7 +316,8 @@ export const FR_PHRASE_TABLE: Record<string, string> = {
   "They join": "Ils s'inscrivent",
   "Your friend creates an account with your link.": "Votre ami crée un compte avec votre lien.",
   "You earn": "Vous gagnez",
-  "Get commission every time they deposit.": "Recevez une commission à chaque fois qu'ils déposent.",
+  "Get commission every time they deposit.":
+    "Recevez une commission à chaque fois qu'ils déposent.",
   "My referrals": "Mes filleuls",
   "Everyone who joined with your link.": "Tous ceux qui ont rejoint avec votre lien.",
   Invite: "Inviter",
@@ -344,14 +344,14 @@ export const FR_PHRASE_TABLE: Record<string, string> = {
     "Nous n'avons pas pu envoyer le lien de réinitialisation. Veuillez réessayer.",
   "A transfer PIN reset link was sent to your email":
     "Un lien de réinitialisation du code de transfert a été envoyé à votre e-mail",
-  "Join me on JumboCM": "Rejoignez-moi sur JumboCM",
+  "Join me on Glovex Express": "Rejoignez-moi sur Glovex Express",
   "Profile & settings": "Profil et paramètres",
   "Sign out": "Se déconnecter",
   Details: "Détails",
   Payouts: "Paiements",
   Security: "Sécurité",
   Alerts: "Alertes",
-  "JumboCM member": "Membre JumboCM",
+  "Glovex Express member": "Membre Glovex Express",
   "Payout methods": "Moyens de paiement",
   "Referral code": "Code de parrainage",
   "Personal details": "Informations personnelles",
@@ -379,7 +379,7 @@ export const FR_PHRASE_TABLE: Record<string, string> = {
   "Jane Doe": "Jeanne Dupont",
   Update: "Mettre à jour",
   Notifications: "Notifications",
-  "JumboCM · Secure account access": "JumboCM · Accès sécurisé au compte",
+  "Glovex Express · Secure account access": "Glovex Express · Accès sécurisé au compte",
 
   // ── Invest flow ────────────────────────────────────────────────
   "Could not activate the plan": "Impossible d'activer le plan",
@@ -397,8 +397,7 @@ export const FR_PHRASE_TABLE: Record<string, string> = {
   "Total back": "Total retourné",
   "Wallet balance": "Solde du portefeuille",
   "Insufficient wallet balance": "Solde du portefeuille insuffisant",
-  "You need {amount} more to activate this plan.":
-    "Il vous manque {amount} pour activer ce plan.",
+  "You need {amount} more to activate this plan.": "Il vous manque {amount} pour activer ce plan.",
   "Go to deposit": "Aller au dépôt",
   "Processing…": "Traitement…",
   "Confirm investment": "Confirmer l'investissement",
@@ -460,8 +459,7 @@ export const FR_PHRASE_TABLE: Record<string, string> = {
 
   // ── Plan upgrade ───────────────────────────────────────────────
   "Upgraded to {plan}": "Passé au plan {plan}",
-  "Deposit {amount} to finish your upgrade":
-    "Déposez {amount} pour finaliser votre mise à niveau",
+  "Deposit {amount} to finish your upgrade": "Déposez {amount} pour finaliser votre mise à niveau",
   "Could not start the upgrade": "Impossible de lancer la mise à niveau",
   "Pending upgrade cancelled": "Mise à niveau en attente annulée",
   "Investment not found": "Investissement introuvable",

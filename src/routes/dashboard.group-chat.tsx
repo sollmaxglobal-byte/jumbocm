@@ -12,10 +12,10 @@ import { sendPushNotification } from "@/lib/push.functions";
 export const Route = createFileRoute("/dashboard/group-chat")({
   head: () => ({
     meta: [
-      { title: "Group chat — JumboCM" },
+      { title: "Group chat — Glovex Express" },
       {
         name: "description",
-        content: "Chat with the whole JumboCM community and join scheduled group calls.",
+        content: "Chat with the whole Glovex Express community and join scheduled group calls.",
       },
     ],
   }),
@@ -154,7 +154,7 @@ function GroupChatPage() {
         <div className="min-w-0">
           <h1 className="font-display text-xl text-[#F2F5F7]">Group chat</h1>
           <p className="text-[11.5px] text-[#9AA3AE]">
-            Every JumboCM member is in this room{isAdmin ? " — you are an admin" : ""}.
+            Every Glovex Express member is in this room{isAdmin ? " — you are an admin" : ""}.
           </p>
         </div>
       </header>

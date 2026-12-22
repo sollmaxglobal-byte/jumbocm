@@ -44,9 +44,9 @@ export function TransactionNotifications() {
       setUnread(true);
       toast(row.status === "rejected" ? message : message);
       if ("Notification" in window && Notification.permission === "granted") {
-        new Notification("JumboCM", {
+        new Notification("Glovex Express", {
           body: message,
-          icon: "/jumbocm-app-icon-192.png",
+          icon: "/glovex-icon-192.png",
           tag: `${kind}-${row.id}-${row.status}`,
         });
       }

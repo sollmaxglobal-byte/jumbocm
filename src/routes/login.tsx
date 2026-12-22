@@ -13,13 +13,13 @@ import { autoEnablePush } from "@/lib/push-client";
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
-      { title: "Sign in — JumboCM" },
+      { title: "Sign in — Glovex Express" },
       {
         name: "description",
-        content: "Sign in to your JumboCM dashboard to track deposits, plans and payouts.",
+        content: "Sign in to your Glovex Express dashboard to track deposits, plans and payouts.",
       },
-      { property: "og:title", content: "Sign in — JumboCM" },
-      { property: "og:description", content: "Access your JumboCM account." },
+      { property: "og:title", content: "Sign in — Glovex Express" },
+      { property: "og:description", content: "Access your Glovex Express account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

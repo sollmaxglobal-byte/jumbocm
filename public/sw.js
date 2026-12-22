@@ -1,4 +1,4 @@
-/* JumboCM push service worker.
+/* Glovex Express push service worker.
    Renders WhatsApp-style message notifications and full call notifications for
    both the website and the installed app. No app-shell caching — pages always
    come from the network. */
@@ -14,11 +14,11 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(fetch(event.request));
 });
 
-const DEFAULT_ICON = "/jumbocm-app-icon-192.png";
+const DEFAULT_ICON = "/glovex-icon-192.png";
 /* Android draws the badge as a monochrome silhouette in the status bar, so it
    must be a white-on-transparent glyph — the colour app icon would show up as
    a grey square. */
-const BADGE_ICON = "/jumbocm-badge-96.png";
+const BADGE_ICON = "/glovex-badge-96.png";
 
 function truthy(value) {
   return value === true || value === "1" || value === "true";
@@ -29,7 +29,7 @@ function readPayload(event) {
   try {
     payload = event.data ? event.data.json() : {};
   } catch {
-    return { title: "JumboCM", body: event.data ? event.data.text() : "" };
+    return { title: "Glovex Express", body: event.data ? event.data.text() : "" };
   }
   // FCM delivers { data: {...}, notification: {...} }; plain web push sends the
   // fields at the top level.
@@ -39,7 +39,7 @@ function readPayload(event) {
 
   const vibrate = pick("vibrate");
   return {
-    title: pick("title") || notification.title || "JumboCM",
+    title: pick("title") || notification.title || "Glovex Express",
     body: pick("body") || notification.body || "",
     url: pick("url") || "/dashboard/support",
     answerUrl: pick("answerUrl") || pick("url") || "/dashboard/support",
@@ -214,10 +214,10 @@ self.addEventListener("push", (event) => {
           return;
         }
       }
-      const title = (payload.title || "").trim() || "JumboCM";
+      const title = (payload.title || "").trim() || "Glovex Express";
       const body =
         (payload.body || "").trim() ||
-        (isCall ? "Incoming voice call" : "Open JumboCM for the latest update.");
+        (isCall ? "Incoming voice call" : "Open Glovex Express for the latest update.");
 
       const options = {
         body,

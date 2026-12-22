@@ -18,13 +18,16 @@ export const Route = createFileRoute("/deposit-payment")({
   validateSearch: (s) => searchSchema.parse(s),
   head: () => ({
     meta: [
-      { title: "Complete your payment — JumboCM" },
+      { title: "Complete your payment — Glovex Express" },
       {
         name: "description",
-        content: "Send your deposit to the JumboCM payment account and confirm the transfer.",
+        content: "Send your deposit to the Glovex Express payment account and confirm the transfer.",
       },
-      { property: "og:title", content: "Complete your payment — JumboCM" },
-      { property: "og:description", content: "Send your deposit to the JumboCM payment account." },
+      { property: "og:title", content: "Complete your payment — Glovex Express" },
+      {
+        property: "og:description",
+        content: "Send your deposit to the Glovex Express payment account.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

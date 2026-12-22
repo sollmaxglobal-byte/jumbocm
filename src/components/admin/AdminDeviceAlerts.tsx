@@ -40,7 +40,7 @@ export function AdminDeviceAlerts() {
       const result = await sendPushToUser({
         data: {
           userId: user.id,
-          title: "JumboCM test alert",
+          title: "Glovex Express test alert",
           body: "Background alerts are working on this device.",
           url: "/admin/support",
           tag: "admin-test",

@@ -15,15 +15,16 @@ import { autoEnablePush } from "@/lib/push-client";
 export const Route = createFileRoute("/register")({
   head: () => ({
     meta: [
-      { title: "Create your account — JumboCM" },
+      { title: "Create your account — Glovex Express" },
       {
         name: "description",
-        content: "Register a free JumboCM account in under a minute and start investing in XAF.",
+        content:
+          "Register a free Glovex Express account in under a minute and start investing in XAF.",
       },
-      { property: "og:title", content: "Create your account — JumboCM" },
+      { property: "og:title", content: "Create your account — Glovex Express" },
       {
         property: "og:description",
-        content: "Register a free JumboCM account in under a minute.",
+        content: "Register a free Glovex Express account in under a minute.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -198,7 +199,7 @@ function RegisterPage() {
             error={mismatch}
           />
           <p className="auth-note">
-            {t("By continuing you agree to the JumboCM terms and privacy policy.")}
+            {t("By continuing you agree to the Glovex Express terms and privacy policy.")}
           </p>
           <button type="submit" disabled={busy || !!mismatch} className="auth-submit">
             <span>{busy ? t("common.pleaseWait") : t("auth.signUp")}</span>

@@ -9,10 +9,11 @@ import { useI18n } from "@/hooks/useI18n";
 export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
-      { title: "Support — JumboCM" },
+      { title: "Support — Glovex Express" },
       {
         name: "description",
-        content: "Reach the JumboCM support team on WhatsApp or Telegram for fast, human help.",
+        content:
+          "Reach the Glovex Express support team on WhatsApp or Telegram for fast, human help.",
       },
     ],
   }),

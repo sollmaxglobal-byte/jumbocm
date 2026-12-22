@@ -31,8 +31,11 @@ type Plan = {
 export const Route = createFileRoute("/plans")({
   head: () => ({
     meta: [
-      { title: "Investment Plans — JumboCM" },
-      { name: "description", content: "Browse JumboCM investment plans with daily ROI in XAF." },
+      { title: "Investment Plans — Glovex Express" },
+      {
+        name: "description",
+        content: "Browse Glovex Express investment plans with daily ROI in XAF.",
+      },
     ],
   }),
   component: PlansPage,
