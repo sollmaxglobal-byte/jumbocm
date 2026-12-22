@@ -85,11 +85,18 @@ function LoginPage() {
   }
 
   return (
-    <AuthTerminalShell>
+    <AuthTerminalShell
+      footer={
+        <>
+          {t("auth.newHere")} <Link to="/register">{t("auth.createOne")}</Link>
+        </>
+      }
+    >
       <InstallAppButton />
-      <span className="auth-eyebrow">{t("Secure sign in")}</span>
+      <span className="auth-pill">{t("Secure sign in")}</span>
       <h1 className="auth-title">{t("auth.welcomeBack")}</h1>
       <p className="auth-sub">{t("auth.signInSub")}</p>
+      <span className="auth-rule" aria-hidden="true" />
 
       <form onSubmit={onSubmit} className="auth-form">
         <TerminalField
@@ -124,10 +131,6 @@ function LoginPage() {
           )}
         </button>
       </form>
-
-      <div className="auth-alt">
-        {t("auth.noAccount")} <Link to="/register">{t("auth.registerLink")}</Link>
-      </div>
     </AuthTerminalShell>
   );
 }

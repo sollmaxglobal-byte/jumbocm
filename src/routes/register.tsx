@@ -39,6 +39,12 @@ const signupSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters").max(72),
 });
 
+/** The dial code is a fixed prefix on the field, so a bare local number gets it added. */
+function withDialCode(raw: string) {
+  const value = raw.trim();
+  return value.startsWith("+") ? value : `+237 ${value}`.trim();
+}
+
 function RegisterPage() {
   const { user, loading } = useAuth();
   const { t } = useI18n();
@@ -81,7 +87,7 @@ function RegisterPage() {
     try {
       const v = signupSchema.parse({
         full_name: fd.get("full_name"),
-        phone: fd.get("phone"),
+        phone: withDialCode(String(fd.get("phone") ?? "")),
         email: fd.get("email"),
         password: fd.get("password"),
       });
@@ -116,10 +122,18 @@ function RegisterPage() {
 
   return (
     <>
-      <AuthTerminalShell referralName={refName}>
-        <span className="auth-eyebrow">{t("Open your account")}</span>
+      <AuthTerminalShell
+        referralName={refName}
+        footer={
+          <>
+            {t("auth.haveAccount")} <Link to="/login">{t("auth.loginLink")}</Link>
+          </>
+        }
+      >
+        <span className="auth-pill">{t("Open your account")}</span>
         <h1 className="auth-title">{t("auth.registerTitle")}</h1>
         <p className="auth-sub">{t("auth.signUpSub")}</p>
+        <span className="auth-rule" aria-hidden="true" />
 
         <form onSubmit={onSubmit} className="auth-form">
           <TerminalField
@@ -135,10 +149,20 @@ function RegisterPage() {
             id="phone"
             name="phone"
             type="tel"
+            inputMode="tel"
             label={t("auth.phone")}
             required
-            autoComplete="tel"
-            placeholder="+237 6XX XXX XXX"
+            maxLength={20}
+            autoComplete="tel-national"
+            placeholder="6XX XXX XXX"
+            prefix={
+              <>
+                <span className="auth-flag" aria-hidden="true">
+                  🇨🇲
+                </span>
+                <span>+237</span>
+              </>
+            }
           />
           <TerminalField
             id="email"
@@ -149,32 +173,30 @@ function RegisterPage() {
             autoComplete="email"
             placeholder="you@example.com"
           />
-          <div className="auth-two">
-            <TerminalField
-              id="password"
-              name="password"
-              type="password"
-              label={t("auth.password")}
-              required
-              minLength={6}
-              autoComplete="new-password"
-              placeholder={t("Password")}
-              value={pw}
-              onChange={(e) => setPw(e.target.value)}
-            />
-            <TerminalField
-              id="confirm_password"
-              name="confirm_password"
-              type="password"
-              label={t("Confirm")}
-              required
-              autoComplete="new-password"
-              placeholder={t("Repeat")}
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              error={mismatch}
-            />
-          </div>
+          <TerminalField
+            id="password"
+            name="password"
+            type="password"
+            label={t("auth.password")}
+            required
+            minLength={6}
+            autoComplete="new-password"
+            placeholder={t("Password")}
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+          />
+          <TerminalField
+            id="confirm_password"
+            name="confirm_password"
+            type="password"
+            label={t("Confirm password")}
+            required
+            autoComplete="new-password"
+            placeholder={t("Repeat password")}
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            error={mismatch}
+          />
           <p className="auth-note">
             {t("By continuing you agree to the JumboCM terms and privacy policy.")}
           </p>
@@ -187,10 +209,6 @@ function RegisterPage() {
             )}
           </button>
         </form>
-
-        <div className="auth-alt">
-          {t("auth.haveAccount")} <Link to="/login">{t("auth.loginLink")}</Link>
-        </div>
       </AuthTerminalShell>
 
       {welcome && (
