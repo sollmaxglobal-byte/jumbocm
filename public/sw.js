@@ -56,7 +56,18 @@ function readPayload(event) {
     callId: pick("callId") || "",
     topic: pick("topic") || "",
     token: pick("token") || "",
+    meetingId: pick("meetingId") || "",
   };
+}
+
+/* Only the signed-in part of the app can show the in-app ring. Anywhere else
+   (landing page, login) the system notification has to do the ringing. */
+function onAppScreen(client) {
+  try {
+    return /^\/(dashboard|admin)(\/|$)/.test(new URL(client.url).pathname);
+  } catch {
+    return false;
+  }
 }
 
 async function focusedClient() {
@@ -193,12 +204,25 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     (async () => {
       const isCall = payload.kind === "call";
+      const isMeeting = payload.kind === "meeting";
 
       // Like WhatsApp: while the app is open and focused the page shows its own
       // incoming-call screen or in-app banner instead of a system notification.
       const client = await focusedClient();
       if (client) {
-        if (isCall) {
+        if (isMeeting) {
+          // The dashboard/admin shell rings with its own Join / Not now dialog.
+          if (onAppScreen(client)) {
+            client.postMessage({
+              type: "meeting-ring",
+              meetingId: payload.meetingId,
+              title: payload.title,
+              body: payload.body,
+              url: payload.url,
+            });
+            return;
+          }
+        } else if (isCall) {
           client.postMessage({
             type: "call-open",
             conversationId: payload.conversationId,
@@ -217,7 +241,11 @@ self.addEventListener("push", (event) => {
       const title = (payload.title || "").trim() || "Glovex Express";
       const body =
         (payload.body || "").trim() ||
-        (isCall ? "Incoming voice call" : "Open Glovex Express for the latest update.");
+        (isCall
+          ? "Incoming voice call"
+          : isMeeting
+            ? "A scheduled group meeting is starting now."
+            : "Open Glovex Express for the latest update.");
 
       const options = {
         body,
@@ -230,15 +258,22 @@ self.addEventListener("push", (event) => {
         tag: payload.tag,
         renotify: payload.renotify,
         timestamp: payload.timestamp,
-        requireInteraction: isCall || payload.requireInteraction,
-        vibrate: payload.vibrate || (isCall ? [500, 220, 500, 220, 500] : [200, 100, 200]),
-        // A ringing call offers the two choices a phone call does.
+        requireInteraction: isCall || isMeeting || payload.requireInteraction,
+        vibrate:
+          payload.vibrate ||
+          (isCall || isMeeting ? [500, 220, 500, 220, 500] : [200, 100, 200]),
+        // A ringing call (or a meeting starting) offers its two choices.
         actions: isCall
           ? [
               { action: "answer", title: "Answer" },
               { action: "decline", title: "Decline" },
             ]
-          : [{ action: "open", title: "Open" }],
+          : isMeeting
+            ? [
+                { action: "join", title: "Join" },
+                { action: "decline", title: "Not now" },
+              ]
+            : [{ action: "open", title: "Open" }],
         data: {
           url: payload.url,
           answerUrl: payload.answerUrl,
@@ -248,10 +283,11 @@ self.addEventListener("push", (event) => {
           callId: payload.callId,
           topic: payload.topic,
           token: payload.token,
+          meetingId: payload.meetingId,
         },
       };
 
-      if (isCall) {
+      if (isCall || isMeeting) {
         await ringCall(title, options, payload);
         return;
       }
@@ -296,15 +332,29 @@ async function openCall(data, answer) {
   if (!inApp && "navigate" in client) await client.navigate(target);
 }
 
+/** Opens a page in the running app (or a new window when it is closed). */
+async function openUrl(target) {
+  const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  for (const client of all) {
+    if ("focus" in client) {
+      await client.focus();
+      if ("navigate" in client) await client.navigate(target);
+      return;
+    }
+  }
+  await self.clients.openWindow(target);
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data || {};
   const isCall = data.kind === "call";
+  const isMeeting = data.kind === "meeting";
   // The tap settles the notification, so the ring loop must stop.
   const ringTag = data.tag || callTag(data.callId);
-  if (isCall && ringTag) event.waitUntil(stopRinging(ringTag));
+  if ((isCall || isMeeting) && ringTag) event.waitUntil(stopRinging(ringTag));
   // Tapping a request alert settles it, so its repeat loop stops.
-  if (!isCall && ringTag) {
+  if (!isCall && !isMeeting && ringTag) {
     const entry = repeatingRequests.get(ringTag);
     if (entry) entry.stop = true;
   }
@@ -322,18 +372,17 @@ self.addEventListener("notificationclick", (event) => {
     return;
   }
 
+  // A meeting: "Join" opens the room already connected, "Not now" just stops
+  // the ring, and tapping the body opens the room with the choice inside.
+  if (isMeeting) {
+    if (event.action === "decline") return;
+    const raw = event.action === "join" ? data.answerUrl || data.url : data.url;
+    event.waitUntil(
+      openUrl(new URL(raw || "/dashboard/group-chat", self.location.origin).href),
+    );
+    return;
+  }
+
   const target = new URL(data.url || "/dashboard/support", self.location.origin).href;
-  event.waitUntil(
-    (async () => {
-      const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      for (const client of all) {
-        if ("focus" in client) {
-          await client.focus();
-          if ("navigate" in client) await client.navigate(target);
-          return;
-        }
-      }
-      await self.clients.openWindow(target);
-    })(),
-  );
+  event.waitUntil(openUrl(target));
 });

@@ -51,6 +51,7 @@ import { Route as DashboardWithdrawRouteImport } from './routes/dashboard.withdr
 import { Route as DepositPendingIdRouteImport } from './routes/deposit-pending.$id'
 import { Route as ApiPublicAutoLogRouteImport } from './routes/api/public/auto-log'
 import { Route as ApiPublicCallSignalRouteImport } from './routes/api/public/call-signal'
+import { Route as ApiPublicGroupMeetingRingRouteImport } from './routes/api/public/group-meeting-ring'
 import { Route as ApiPublicKorapayWebhookRouteImport } from './routes/api/public/korapay-webhook'
 import { Route as ApiPublicMmSmsRouteImport } from './routes/api/public/mm-sms'
 import { Route as ApiPublicNowpaymentsWebhookRouteImport } from './routes/api/public/nowpayments-webhook'
@@ -272,6 +273,12 @@ const ApiPublicCallSignalRoute = ApiPublicCallSignalRouteImport.update({
   path: '/api/public/call-signal',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicGroupMeetingRingRoute =
+  ApiPublicGroupMeetingRingRouteImport.update({
+    id: '/api/public/group-meeting-ring',
+    path: '/api/public/group-meeting-ring',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicKorapayWebhookRoute = ApiPublicKorapayWebhookRouteImport.update({
   id: '/api/public/korapay-webhook',
   path: '/api/public/korapay-webhook',
@@ -369,6 +376,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/': typeof DashboardIndexRoute
   '/api/public/auto-log': typeof ApiPublicAutoLogRoute
   '/api/public/call-signal': typeof ApiPublicCallSignalRoute
+  '/api/public/group-meeting-ring': typeof ApiPublicGroupMeetingRingRoute
   '/api/public/korapay-webhook': typeof ApiPublicKorapayWebhookRoute
   '/api/public/mm-sms': typeof ApiPublicMmSmsRoute
   '/api/public/nowpayments-webhook': typeof ApiPublicNowpaymentsWebhookRoute
@@ -421,6 +429,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardIndexRoute
   '/api/public/auto-log': typeof ApiPublicAutoLogRoute
   '/api/public/call-signal': typeof ApiPublicCallSignalRoute
+  '/api/public/group-meeting-ring': typeof ApiPublicGroupMeetingRingRoute
   '/api/public/korapay-webhook': typeof ApiPublicKorapayWebhookRoute
   '/api/public/mm-sms': typeof ApiPublicMmSmsRoute
   '/api/public/nowpayments-webhook': typeof ApiPublicNowpaymentsWebhookRoute
@@ -476,6 +485,7 @@ export interface FileRoutesById {
   '/dashboard/': typeof DashboardIndexRoute
   '/api/public/auto-log': typeof ApiPublicAutoLogRoute
   '/api/public/call-signal': typeof ApiPublicCallSignalRoute
+  '/api/public/group-meeting-ring': typeof ApiPublicGroupMeetingRingRoute
   '/api/public/korapay-webhook': typeof ApiPublicKorapayWebhookRoute
   '/api/public/mm-sms': typeof ApiPublicMmSmsRoute
   '/api/public/nowpayments-webhook': typeof ApiPublicNowpaymentsWebhookRoute
@@ -532,6 +542,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/api/public/auto-log'
     | '/api/public/call-signal'
+    | '/api/public/group-meeting-ring'
     | '/api/public/korapay-webhook'
     | '/api/public/mm-sms'
     | '/api/public/nowpayments-webhook'
@@ -584,6 +595,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/api/public/auto-log'
     | '/api/public/call-signal'
+    | '/api/public/group-meeting-ring'
     | '/api/public/korapay-webhook'
     | '/api/public/mm-sms'
     | '/api/public/nowpayments-webhook'
@@ -638,6 +650,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/api/public/auto-log'
     | '/api/public/call-signal'
+    | '/api/public/group-meeting-ring'
     | '/api/public/korapay-webhook'
     | '/api/public/mm-sms'
     | '/api/public/nowpayments-webhook'
@@ -669,6 +682,7 @@ export interface RootRouteChildren {
   DepositPendingIdRoute: typeof DepositPendingIdRoute
   ApiPublicAutoLogRoute: typeof ApiPublicAutoLogRoute
   ApiPublicCallSignalRoute: typeof ApiPublicCallSignalRoute
+  ApiPublicGroupMeetingRingRoute: typeof ApiPublicGroupMeetingRingRoute
   ApiPublicKorapayWebhookRoute: typeof ApiPublicKorapayWebhookRoute
   ApiPublicMmSmsRoute: typeof ApiPublicMmSmsRoute
   ApiPublicNowpaymentsWebhookRoute: typeof ApiPublicNowpaymentsWebhookRoute
@@ -975,6 +989,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCallSignalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/group-meeting-ring': {
+      id: '/api/public/group-meeting-ring'
+      path: '/api/public/group-meeting-ring'
+      fullPath: '/api/public/group-meeting-ring'
+      preLoaderRoute: typeof ApiPublicGroupMeetingRingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/korapay-webhook': {
       id: '/api/public/korapay-webhook'
       path: '/api/public/korapay-webhook'
@@ -1137,6 +1158,7 @@ const rootRouteChildren: RootRouteChildren = {
   DepositPendingIdRoute: DepositPendingIdRoute,
   ApiPublicAutoLogRoute: ApiPublicAutoLogRoute,
   ApiPublicCallSignalRoute: ApiPublicCallSignalRoute,
+  ApiPublicGroupMeetingRingRoute: ApiPublicGroupMeetingRingRoute,
   ApiPublicKorapayWebhookRoute: ApiPublicKorapayWebhookRoute,
   ApiPublicMmSmsRoute: ApiPublicMmSmsRoute,
   ApiPublicNowpaymentsWebhookRoute: ApiPublicNowpaymentsWebhookRoute,

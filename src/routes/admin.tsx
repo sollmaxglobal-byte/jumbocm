@@ -28,6 +28,7 @@ import { AdminDeviceAlerts } from "@/components/admin/AdminDeviceAlerts";
 import { AdminSupportInboxBanner } from "@/components/support/AdminSupportInboxBanner";
 import { AdminRequestAlerts } from "@/components/admin/AdminRequestAlerts";
 import { SupportCallProvider } from "@/components/support/SupportCallCenter";
+import { MeetingRing } from "@/components/group/MeetingRing";
 
 export const Route = createFileRoute("/admin")({
   component: AdminLayout,
@@ -221,6 +222,7 @@ function AdminLayout() {
             <Outlet />
           </main>
         </div>
+        <MeetingRing />
       </div>
     </SupportCallProvider>
   );

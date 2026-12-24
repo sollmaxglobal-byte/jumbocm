@@ -10,6 +10,18 @@ import { useGroupCall } from "@/hooks/useGroupCall";
 import { sendPushNotification } from "@/lib/push.functions";
 
 export const Route = createFileRoute("/dashboard/group-chat")({
+  // A meeting ring (in-app or from the notification) opens the room with
+  // ?meeting=<id>&join=1, which walks the member straight into the call.
+  // The router parses "1" as the number 1, so every spelling is accepted here —
+  // otherwise the param is dropped and the member lands in the room without
+  // joining.
+  validateSearch: (search: Record<string, unknown>): { meeting?: string; join?: boolean } => ({
+    meeting: typeof search.meeting === "string" ? search.meeting : undefined,
+    join:
+      search.join === true || search.join === 1 || search.join === "1" || search.join === "true"
+        ? true
+        : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Group chat — Glovex Express" },
@@ -75,10 +87,23 @@ function GroupChatPage() {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const { meeting: meetingId, join: joinNow } = Route.useSearch();
+  const autoJoined = useRef<string | null>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [messages.length]);
+
+  // Arriving from a meeting ring: walk straight into the call.
+  useEffect(() => {
+    if (!meetingId || !joinNow || groupCall.active) return;
+    const call = calls.find((item) => item.id === meetingId);
+    if (!call || autoJoined.current === call.id) return;
+    autoJoined.current = call.id;
+    void (async () => {
+      await groupCall.join(call, await displayName());
+    })();
+  }, [meetingId, joinNow, calls, groupCall.active, groupCall.join, displayName]);
 
   async function submit() {
     const text = draft.trim();
