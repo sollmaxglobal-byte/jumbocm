@@ -12,9 +12,15 @@ import { sendPushNotification } from "@/lib/push.functions";
 export const Route = createFileRoute("/dashboard/group-chat")({
   // A meeting ring (in-app or from the notification) opens the room with
   // ?meeting=<id>&join=1, which walks the member straight into the call.
+  // The router parses "1" as the number 1, so every spelling is accepted here —
+  // otherwise the param is dropped and the member lands in the room without
+  // joining.
   validateSearch: (search: Record<string, unknown>): { meeting?: string; join?: boolean } => ({
     meeting: typeof search.meeting === "string" ? search.meeting : undefined,
-    join: search.join === true || search.join === "1" ? true : undefined,
+    join:
+      search.join === true || search.join === 1 || search.join === "1" || search.join === "true"
+        ? true
+        : undefined,
   }),
   head: () => ({
     meta: [
