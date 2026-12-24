@@ -53,22 +53,6 @@ export function useMeetingRing() {
     startRingtone("incoming");
   }, []);
 
-  const dismiss = useCallback(() => {
-    const call = current.current;
-    stopRingtone();
-    setMeeting(null);
-    if (!call) return;
-    rememberDismissed(call.id);
-    // A ringing system notification for this meeting has to stop too.
-    if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
-      const message = { type: "call-ended", tag: `group-meeting-${call.id}` };
-      navigator.serviceWorker.controller?.postMessage(message);
-      void navigator.serviceWorker.ready
-        .then((registration) => registration.active?.postMessage(message))
-        .catch(() => {});
-    }
-  }, []);
-
   const scheduleNext = useCallback(async () => {
     if (timer.current !== null) {
       window.clearTimeout(timer.current);
@@ -99,6 +83,24 @@ export function useMeetingRing() {
     const delay = new Date(upcoming.scheduled_at).getTime() - Date.now() + 500;
     timer.current = window.setTimeout(() => void scheduleNext(), Math.min(delay, 2 ** 31 - 1));
   }, [user, ring]);
+
+  const dismiss = useCallback(() => {
+    const call = current.current;
+    stopRingtone();
+    setMeeting(null);
+    if (!call) return;
+    rememberDismissed(call.id);
+    // A ringing system notification for this meeting has to stop too.
+    if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+      const message = { type: "call-ended", tag: `group-meeting-${call.id}` };
+      navigator.serviceWorker.controller?.postMessage(message);
+      void navigator.serviceWorker.ready
+        .then((registration) => registration.active?.postMessage(message))
+        .catch(() => {});
+    }
+    // Letting one meeting go must not swallow the next one.
+    void scheduleNext();
+  }, [scheduleNext]);
 
   useEffect(() => {
     if (!user) {
