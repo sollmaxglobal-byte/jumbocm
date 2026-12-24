@@ -14,6 +14,7 @@ import { AppInstallPrompt } from "@/components/AppInstallPrompt";
 import { DashboardBottomNav } from "@/components/DashboardBottomNav";
 import { SupportInboxBanner } from "@/components/support/SupportInboxBanner";
 import { SupportCallProvider } from "@/components/support/SupportCallCenter";
+import { MeetingRing } from "@/components/group/MeetingRing";
 import { isStandalone } from "@/lib/push-client";
 
 export const Route = createFileRoute("/dashboard")({
@@ -91,6 +92,7 @@ function DashboardLayout() {
           <SupportInboxBanner />
           <PushSetup />
           <AppInstallPrompt />
+          <MeetingRing />
         </div>
       </SupportCallProvider>
     );
@@ -159,6 +161,7 @@ function DashboardLayout() {
         {!path.startsWith("/dashboard/deposit") && <DashboardBottomNav className="md:hidden" />}
         <SupportInboxBanner />
         <PushSetup />
+        <MeetingRing />
       </div>
     </SupportCallProvider>
   );

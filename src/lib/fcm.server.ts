@@ -17,6 +17,8 @@ export type FcmPayload = {
   callId?: string;
   topic?: string;
   token?: string;
+  /** Scheduled group meeting this notification rings for. */
+  meetingId?: string;
 };
 
 type ServiceAccount = { projectId: string; clientEmail: string; privateKey: string };
@@ -158,6 +160,7 @@ export async function sendFcm(tokens: string[], message: FcmPayload): Promise<Fc
   if (message.callId) data["callId"] = message.callId;
   if (message.topic) data["topic"] = message.topic;
   if (message.token) data["token"] = message.token;
+  if (message.meetingId) data["meetingId"] = message.meetingId;
 
   const result: FcmResult = { sent: 0, failed: 0, invalidTokens: [], errors: [] };
 
